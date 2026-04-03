@@ -1,0 +1,67 @@
+﻿@page "/"
+@inject PrayerDisplay.Application.Display.IDisplayStateService Service
+
+<PageTitle>Home</PageTitle>
+
+<h1>Prayer Display</h1>
+
+@if (_state is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div style="font-size:40px">
+
+        <div>Now: @_state.Now.ToString("HH:mm:ss")</div>
+        <div>Current: @_state.CurrentPrayer</div>
+        <div>Next: @_state.NextPrayer</div>
+
+        @if (_state.Phase == PrayerDisplay.Application.Display.DisplayPhase.BeforeIqama)
+        {
+            <div style="color:green">
+                IQAMA in: @_state.CountdownToIqama.ToString(@"mm\:ss")
+            </div>
+        }
+        else if (_state.Phase == PrayerDisplay.Application.Display.DisplayPhase.AdhanPlaying)
+        {
+            <div style="color:orange">
+                Adhan in progress...
+            </div>
+        }
+        else
+        {
+            <div style="color:red">
+                Prayer in progress
+            </div>
+        }
+
+    </div>
+}
+
+@code {
+    private PrayerDisplay.Application.Display.DisplayState? _state;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+        _ = Loop();
+    }
+
+    private async Task Loop()
+    {
+        while (true)
+        {
+            var delay = 1000 - DateTime.Now.Millisecond;
+            await Task.Delay(delay);
+
+            await Load();
+            StateHasChanged();
+        }
+    }
+
+    private async Task Load()
+    {
+        _state = await Service.GetAsync();
+    }
+}

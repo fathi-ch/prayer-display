@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="PrayerDisplay.Application/PrayerDisplay.Application.csproj" />
+  <Project Path="PrayerDisplay.Domain/PrayerDisplay.Domain.csproj" />
+  <Project Path="PrayerDisplay.Infrastructure/PrayerDisplay.Infrastructure.csproj" />
+  <Project Path="PrayerDisplay.Web/PrayerDisplay.Web.csproj" />
+</Solution>
