@@ -1,4 +1,4 @@
-namespace PrayerDisplay.Application.Display;
+namespace PrayerDisplay.Infrastructure.Display;
 
 public interface ITimeProvider
 {

@@ -1,5 +1,6 @@
-using PrayerDisplay.Application.Display;
-using PrayerDisplay.Domain.Scheduling;
+using PrayerDisplay.Domain.Data;
+using PrayerDisplay.Infrastructure.Display;
+using PrayerDisplay.Infrastructure.Scheduling;
 using PrayerDisplay.Infrastructure.Time;
 using PrayerDisplay.Web.Components;
 

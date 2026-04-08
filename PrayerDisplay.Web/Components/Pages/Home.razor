@@ -1,67 +1,162 @@
 ﻿@page "/"
-@inject PrayerDisplay.Application.Display.IDisplayStateService Service
+@inject IDisplayStateService Service
+@using PrayerDisplay.Infrastructure.Display
+@implements IDisposable
 
-<PageTitle>Home</PageTitle>
+@rendermode InteractiveServer
 
-<h1>Prayer Display</h1>
+<PageTitle>Prayer Display</PageTitle>
+
+@* @if (_state is null) *@
+@* { *@
+@*     <h1>STATE NULL</h1> *@
+@* } *@
+@* else *@
+@* { *@
+@*     <h1>@_state.CurrentPrayer</h1> *@
+@* } *@
+
 
 @if (_state is null)
 {
-    <p>Loading...</p>
+    <div class="loading">Loading...</div>
 }
 else
 {
-    <div style="font-size:40px">
-
-        <div>Now: @_state.Now.ToString("HH:mm:ss")</div>
-        <div>Current: @_state.CurrentPrayer</div>
-        <div>Next: @_state.NextPrayer</div>
-
-        @if (_state.Phase == PrayerDisplay.Application.Display.DisplayPhase.BeforeIqama)
-        {
-            <div style="color:green">
-                IQAMA in: @_state.CountdownToIqama.ToString(@"mm\:ss")
+    <div class="screen" data-phase="@_state?.Phase">
+        
+            <div class="top">
+                <span>@_uiNow</span>
+                <span>@_state.CurrentPrayer</span>
             </div>
-        }
-        else if (_state.Phase == PrayerDisplay.Application.Display.DisplayPhase.AdhanPlaying)
-        {
-            <div style="color:orange">
-                Adhan in progress...
+        
+            <div class="center">
+                <div class="Current Prayer">@_state.CurrentPrayer</div>
+        
+                <div class="status">@StatusLabel</div>
+        
+                @if (ShowCountdown)
+                {
+                    <div class="countdown">@_countdown</div>
+                }
             </div>
-        }
-        else
-        {
-            <div style="color:red">
-                Prayer in progress
+        
+            <div class="bottom">
+                <span>@_state.NextPrayer</span>
             </div>
-        }
-
-    </div>
+        
+        </div>
+    
 }
 
+
+
+
 @code {
-    private PrayerDisplay.Application.Display.DisplayState? _state;
+    private DisplayState? _state;
+
+    private DateTime _uiNow;
+    private DateTime _target;
+
+    private string _countdown = "00:00";
+
+    private System.Timers.Timer? _timer;
+
+    private static readonly TimeSpan IqamaOffset = TimeSpan.FromMinutes(20);
 
     protected override async Task OnInitializedAsync()
     {
-        await Load();
-        _ = Loop();
+        await Sync();
+
+        _timer = new System.Timers.Timer(1000);
+        _timer.Elapsed += OnTick;
+        _timer.AutoReset = true;
+        _timer.Start();
     }
 
-    private async Task Loop()
+    private void OnTick(object? sender, System.Timers.ElapsedEventArgs e)
     {
-        while (true)
+        _ = InvokeAsync(() =>
         {
-            var delay = 1000 - DateTime.Now.Millisecond;
-            await Task.Delay(delay);
+            _uiNow = DateTime.Now;
 
-            await Load();
+            var remaining = _target - _uiNow;
+
+            if (remaining <= TimeSpan.Zero)
+            {
+                _countdown = "00:00";
+                _ = Sync();
+                return;
+            }
+
+            _countdown = Format(remaining);
+
             StateHasChanged();
-        }
+        });
     }
 
-    private async Task Load()
+    private async Task Sync()
     {
-        _state = await Service.GetAsync();
+        var state = await Service.GetStateAsync();
+        if (state is null)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        _state = state;
+
+        _uiNow = DateTime.Now;
+        _target = ResolveTarget(state);
+
+        _countdown = Format(_target - _uiNow);
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private DateTime ResolveTarget(DisplayState state)
+    {
+        return state.Phase switch
+        {
+            // Adhan → Iqama (use provided countdown directly)
+            DisplayPhase.BeforeIqama
+                => _uiNow + state.CountdownToIqama,
+
+            // Default → next Adhan (derived from next change trigger)
+            //_ => _uiNow + state.CountdownToNextChange
+        };
+    }
+
+    private bool ShowCountdown =>
+        _state?.Phase != DisplayPhase.CurrentAdhan;
+
+    private string StatusLabel => _state?.Phase switch
+    {
+        DisplayPhase.CurrentAdhan => "Adhan",
+        DisplayPhase.BeforeIqama => "Next Adhan",
+        DisplayPhase.NextAdhan => "Next Prayer",
+        _ => "UPCOMING"
+    };
+
+    private string PhaseClass => _state?.Phase switch
+    {
+        DisplayPhase.CurrentAdhan => "adhan",
+        DisplayPhase.BeforeIqama => "before-iqama",
+        DisplayPhase.NextAdhan => "next-adhan",
+        _ => string.Empty
+    } ?? string.Empty;
+
+    private static string Format(TimeSpan t) =>
+        t.TotalHours >= 1
+            ? t.ToString(@"hh\:mm\:ss")
+            : t.ToString(@"mm\:ss");
+
+    public void Dispose()
+    {
+        if (_timer is null) return;
+
+        _timer.Elapsed -= OnTick;
+        _timer.Stop();
+        _timer.Dispose();
     }
 }

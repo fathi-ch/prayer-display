@@ -1,4 +1,4 @@
-namespace PrayerDisplay.Domain.Scheduling;
+namespace PrayerDisplay.Domain.Models;
 
 public enum SpecialTime
 {

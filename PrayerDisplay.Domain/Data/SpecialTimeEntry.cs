@@ -1,4 +1,6 @@
-namespace PrayerDisplay.Domain.Scheduling;
+using PrayerDisplay.Domain.Models;
+
+namespace PrayerDisplay.Domain.Data;
 
 public class SpecialTimeEntry
 {

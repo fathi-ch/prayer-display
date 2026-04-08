@@ -1,4 +1,4 @@
-namespace PrayerDisplay.Domain.Scheduling;
+namespace PrayerDisplay.Infrastructure.Scheduling;
 
 public class PrayerScheduleBuilder : IPrayerScheduleBuilder
 {
@@ -18,4 +18,16 @@ public class PrayerScheduleBuilder : IPrayerScheduleBuilder
 
         return schedule;
     }
+
+    public Task<DailyEntry> BuildEntryAsync(DateOnly date, CancellationToken ct = default)
+    {
+        var schedule = _csv.GetPrayersByDate(date, ct);
+        
+        if (schedule is null)
+            throw new InvalidOperationException("No schedule found for the given date");
+
+        return Task.FromResult(schedule);
+        
+    }
+    
 }

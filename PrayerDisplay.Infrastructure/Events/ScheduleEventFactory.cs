@@ -1,6 +1,7 @@
-using PrayerDisplay.Domain.Scheduling;
+using PrayerDisplay.Domain.Data;
+using PrayerDisplay.Infrastructure.Scheduling;
 
-namespace PrayerDisplay.Domain.Events;
+namespace PrayerDisplay.Infrastructure.Events;
 
 public class ScheduleEventFactory
 {

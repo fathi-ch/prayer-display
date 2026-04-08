@@ -1,4 +1,6 @@
-namespace PrayerDisplay.Domain.Events;
+using PrayerDisplay.Domain.Models;
+
+namespace PrayerDisplay.Infrastructure.Events;
 
 public enum ScheduleEventType
 {
@@ -9,12 +11,12 @@ public enum ScheduleEventType
 public sealed class ScheduleEvent
 {
     public ScheduleEventType Type { get; }
-    public Scheduling.PrayerName Prayer { get; }
+    public PrayerName Prayer { get; }
     public DateTime OccursAt { get; }
 
     public ScheduleEvent(
         ScheduleEventType type,
-        Scheduling.PrayerName prayer,
+        PrayerName prayer,
         DateTime occursAt)
     {
         Type = type;

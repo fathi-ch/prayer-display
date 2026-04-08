@@ -1,4 +1,7 @@
-namespace PrayerDisplay.Domain.Scheduling;
+using PrayerDisplay.Domain.Data;
+using PrayerDisplay.Domain.Models;
+
+namespace PrayerDisplay.Infrastructure.Scheduling;
 
 public class FinalDailySchedule
 {
@@ -15,7 +18,7 @@ public class FinalDailySchedule
         if (prayerList.Count != 5)
             throw new ArgumentException("Exactly 5 prayers required");
 
-        if (prayerList.Select(p => p.Prayer).Distinct().Count() != 5)
+        if (prayerList.Select(p => p.Prayer).Distinct<PrayerName>().Count() != 5)
             throw new ArgumentException("Duplicate prayers detected");
 
         Date = date;

@@ -1,4 +1,4 @@
-using PrayerDisplay.Application.Display;
+using PrayerDisplay.Infrastructure.Display;
 
 namespace PrayerDisplay.Infrastructure.Time;
 

@@ -2,7 +2,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PrayerDisplay.Domain\PrayerDisplay.Domain.csproj" />
-    <ProjectReference Include="..\PrayerDisplay.Application\PrayerDisplay.Application.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

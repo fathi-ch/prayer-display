@@ -1,6 +1,6 @@
-using PrayerDisplay.Domain.Scheduling;
+using PrayerDisplay.Domain.Models;
 
-namespace PrayerDisplay.Application.Display;
+namespace PrayerDisplay.Infrastructure.Display;
 
 public sealed class DisplayState
 {
@@ -10,6 +10,7 @@ public sealed class DisplayState
 
     public PrayerName NextPrayer { get; init; }
 
+    public TimeSpan CountdownToAdhan { get; init; }
     public TimeSpan CountdownToIqama { get; init; }
     
     public DisplayPhase Phase { get; init; }

@@ -1,0 +1,151 @@
+/* wwwroot/css/display.css — REPLACE content */
+
+html, body {
+    height: 100%;
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* layout root */
+.layout-root {
+    height: 100vh;
+}
+
+/* main screen */
+.screen {
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 40px;
+    box-sizing: border-box;
+    color: white;
+    transition: background 0.3s ease;
+}
+
+/* TOP */
+.top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.2rem;
+    opacity: 0.85;
+}
+
+/* CENTER */
+.center {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+
+    text-align: center;
+}
+
+.prayer {
+    font-size: 5rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.status {
+    font-size: 2.2rem;
+    opacity: 0.9;
+}
+
+.countdown {
+    font-size: 4.5rem;
+    font-weight: 700;
+    padding: 10px 30px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.1);
+}
+
+/* BOTTOM */
+.bottom {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.2rem;
+    opacity: 0.85;
+}
+
+/* subtle separators */
+.top, .bottom {
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 10px;
+}
+
+.bottom {
+    border-top: 1px solid rgba(255,255,255,0.1);
+    border-bottom: none;
+    padding-top: 10px;
+}
+
+/* STATES — gradients instead of flat colors */
+
+.screen {
+    /* default fallback */
+    background: linear-gradient(135deg, #111827, #374151);
+}
+
+.screen[data-phase="CurrentAdhan"] {
+    background: linear-gradient(135deg, #065f46, #10b981);
+}
+
+.screen[data-phase="BeforeIqama"] {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+}
+
+.screen[data-phase="NextAdhan"] {
+    background: linear-gradient(135deg, #7f1d1d, #dc2626);
+}
+
+/*.adhan {*/
+/*    background: linear-gradient(135deg, #065f46, #10b981);*/
+/*}*/
+
+/*.before-iqama {*/
+/*    background: linear-gradient(135deg, #1e3a8a, #2563eb);*/
+/*}*/
+
+/*.next-adhan {*/
+/*    background: linear-gradient(135deg, #7f1d1d, #dc2626);*/
+/*}*/
+
+
+/* small polish */
+.value {
+    font-weight: 600;
+}
+
+.label {
+    opacity: 0.7;
+}
+
+.countdown {
+    font-size: 5rem;
+    font-weight: 800;
+    padding: 12px 40px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.12);
+    letter-spacing: 2px;
+}
+
+/* pulse when close */
+.before-iqama .countdown {
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0%   { transform: scale(1); opacity: 1; }
+    50%  { transform: scale(1.05); opacity: 0.85; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* LOADING */
+.loading {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 2rem;
+}

@@ -1,4 +1,6 @@
-namespace PrayerDisplay.Domain.Scheduling;
+using PrayerDisplay.Domain.Models;
+
+namespace PrayerDisplay.Infrastructure.Scheduling;
 
 public class PrayerSchedule
 {

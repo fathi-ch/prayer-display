@@ -1,4 +1,4 @@
-namespace PrayerDisplay.Domain.Events;
+namespace PrayerDisplay.Infrastructure.Events;
 
 public class EventTimeline
 {
