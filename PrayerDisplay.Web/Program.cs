@@ -35,7 +35,7 @@ app.MapRazorComponents<App>()
 app.MapGet("/test-schedule", async (IPrayerScheduleBuilder builder) =>
 {
     var today = DateOnly.FromDateTime(DateTime.Now);
-    var schedule = await builder.BuildAsync(today);
+    var schedule = await builder.BuildEntryAsync(today);
 
     return Results.Ok(schedule);
 });
