@@ -10,7 +10,7 @@ public sealed class DisplayState
 
     public PrayerName NextPrayer { get; init; }
 
-    public TimeSpan CountdownToAdhan { get; init; }
+    public TimeSpan CountDownToNextAdhan { get; init; }
     public TimeSpan CountdownToIqama { get; init; }
     
     public DisplayPhase Phase { get; init; }

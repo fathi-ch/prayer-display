@@ -1,17 +1,18 @@
-/* wwwroot/css/display.css — REPLACE content */
+/* IMPROVED — cleaner, consistent, state-driven, no dead styles */
 
 html, body {
     height: 100%;
     margin: 0;
     font-family: "Segoe UI", Arial, sans-serif;
+    background: #000; /* fallback */
 }
 
-/* layout root */
+/* ROOT */
 .layout-root {
     height: 100vh;
 }
 
-/* main screen */
+/* SCREEN */
 .screen {
     height: 100%;
     display: grid;
@@ -19,15 +20,32 @@ html, body {
     padding: 40px;
     box-sizing: border-box;
     color: white;
-    transition: background 0.3s ease;
+
+    /* smoother + more modern */
+    transition: background 0.4s ease, transform 0.2s ease;
+
+    /* default fallback */
+    background: linear-gradient(135deg, #111827, #374151);
 }
 
-/* TOP */
-.top {
+/* TOP / BOTTOM (shared) */
+.top,
+.bottom {
     display: flex;
     justify-content: space-between;
     font-size: 1.2rem;
     opacity: 0.85;
+}
+
+/* separators */
+.top {
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding-bottom: 10px;
+}
+
+.bottom {
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 10px;
 }
 
 /* CENTER */
@@ -36,57 +54,44 @@ html, body {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 20px;
-
+    gap: 24px;
     text-align: center;
 }
 
+/* MAIN PRAYER */
 .prayer {
-    font-size: 5rem;
+    font-size: clamp(3rem, 6vw, 5rem);
     font-weight: 700;
     letter-spacing: 2px;
 }
 
+/* STATUS */
 .status {
-    font-size: 2.2rem;
+    font-size: 2rem;
     opacity: 0.9;
+    letter-spacing: 1px;
 }
 
+/* COUNTDOWN */
 .countdown {
-    font-size: 4.5rem;
-    font-weight: 700;
-    padding: 10px 30px;
-    border-radius: 12px;
-    background: rgba(255,255,255,0.1);
+    font-size: clamp(3rem, 6vw, 5rem);
+    font-weight: 800;
+    padding: 14px 44px;
+    border-radius: 18px;
+
+    background: rgba(255,255,255,0.12);
+    backdrop-filter: blur(6px);
+
+    letter-spacing: 2px;
+    transition: transform 0.2s ease;
 }
 
-/* BOTTOM */
-.bottom {
-    display: flex;
-    justify-content: space-between;
-    font-size: 1.2rem;
-    opacity: 0.85;
+/* subtle hover polish (optional touch screens ignore) */
+.countdown:hover {
+    transform: scale(1.02);
 }
 
-/* subtle separators */
-.top, .bottom {
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-    padding-bottom: 10px;
-}
-
-.bottom {
-    border-top: 1px solid rgba(255,255,255,0.1);
-    border-bottom: none;
-    padding-top: 10px;
-}
-
-/* STATES — gradients instead of flat colors */
-
-.screen {
-    /* default fallback */
-    background: linear-gradient(135deg, #111827, #374151);
-}
-
+/* STATE COLORS (STRICT) */
 .screen[data-phase="CurrentAdhan"] {
     background: linear-gradient(135deg, #065f46, #10b981);
 }
@@ -99,42 +104,12 @@ html, body {
     background: linear-gradient(135deg, #7f1d1d, #dc2626);
 }
 
-/*.adhan {*/
-/*    background: linear-gradient(135deg, #065f46, #10b981);*/
-/*}*/
-
-/*.before-iqama {*/
-/*    background: linear-gradient(135deg, #1e3a8a, #2563eb);*/
-/*}*/
-
-/*.next-adhan {*/
-/*    background: linear-gradient(135deg, #7f1d1d, #dc2626);*/
-/*}*/
-
-
-/* small polish */
-.value {
-    font-weight: 600;
+/* STATE EFFECTS (state-driven, no class coupling) */
+.screen[data-phase="BeforeIqama"] .countdown {
+    animation: pulse 1.4s infinite;
 }
 
-.label {
-    opacity: 0.7;
-}
-
-.countdown {
-    font-size: 5rem;
-    font-weight: 800;
-    padding: 12px 40px;
-    border-radius: 16px;
-    background: rgba(255,255,255,0.12);
-    letter-spacing: 2px;
-}
-
-/* pulse when close */
-.before-iqama .countdown {
-    animation: pulse 1.5s infinite;
-}
-
+/* ANIMATION */
 @keyframes pulse {
     0%   { transform: scale(1); opacity: 1; }
     50%  { transform: scale(1.05); opacity: 0.85; }
@@ -148,4 +123,6 @@ html, body {
     justify-content: center;
     align-items: center;
     font-size: 2rem;
+    letter-spacing: 1px;
+    opacity: 0.8;
 }

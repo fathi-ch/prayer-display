@@ -9,7 +9,7 @@ public sealed class DisplayStateService : IDisplayStateService
 {
     private readonly IPrayerScheduleBuilder _builder;
     private readonly ITimeProvider _time;
-
+    
     public DisplayStateService(IPrayerScheduleBuilder builder, ITimeProvider time)
     {
         _builder = builder;
@@ -64,6 +64,8 @@ public sealed class DisplayStateService : IDisplayStateService
         var countdown = targetIqama - now;
         if (countdown < TimeSpan.Zero)
             countdown = TimeSpan.Zero;
+
+        var countDownToNextAdhan = prayers.FirstOrDefault(x => x.PrayerName == nextPrayer)!.Adhan.ToTimeSpan();
         
         var phase = ResolvePhase(nowTime, current, next);
 
@@ -72,6 +74,7 @@ public sealed class DisplayStateService : IDisplayStateService
             Now = now,
             CurrentPrayer = currentPrayer,
             NextPrayer = nextPrayer,
+            CountDownToNextAdhan = countDownToNextAdhan,
             Phase = phase,
             CountdownToIqama = countdown
         };
