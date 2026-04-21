@@ -2,106 +2,240 @@
 @inject IDisplayStateService Service
 @using PrayerDisplay.Infrastructure.Display
 @implements IDisposable
+@inject IJSRuntime JS
 
 @rendermode InteractiveServer
 
-<PageTitle>Prayer Display</PageTitle>
-
 @if (_state is null)
 {
-<div class="loading">Loading...</div>
+    <div class="loading">Loading...</div>
 }
 else
 {
-<div class="screen" data-phase="@_state.Phase">
+    <div class="screen" data-phase="@_state.Phase">
 
-    <div class="top">
-        <span>@_uiNow:HH:mm:ss</span>
-        <span>@_state.CurrentPrayer</span>
-    </div>
+        <div class="viewport-scale">
 
-    <div class="center">
+            <!-- HEADER -->
+            <div class="header">
+                <div class="time">@_uiNow.ToString("HH:mm:ss")</div>
 
-        <div class="prayer">@_state.CurrentPrayer</div>
+                <button class="fullscreen-btn" @onclick="ToggleFullscreen">
+                    ⛶
+                </button>
+            </div>
 
-        <div class="block">
-            <div class="label">IQAMA IN</div>
-            <div class="value">@IqamaCountdown</div>
+            <!-- MAIN LAYOUT -->
+            <div class="main-layout">
+
+                <!-- HERO ZONE -->
+                <div class="hero-zone">
+
+                    <div class="prayer-name">
+                        @_state.CurrentPrayer
+                    </div>
+
+                    @{
+                        var now = DateTime.Now;
+
+                        var isBeforeIqama =
+                            now >= _state.CurrentAdhanTime &&
+                            now < _state.CurrentIqamaTime;
+
+                        var isDuringPrayer =
+                            now >= _state.CurrentIqamaTime &&
+                            now < _state.NextAdhanTime;
+                    }
+
+                    @if (isBeforeIqama)
+                    {
+                        <div class="hero-content">
+                            <div class="hero-label">
+                                IQAMA IN
+                            </div>
+
+                            <div class="hero-timer">
+                                @IqamaCountdown
+                            </div>
+                        </div>
+                    }
+                    else if (isDuringPrayer)
+                    {
+                        <div class="hero-content hero-message">
+                            <div class="hero-label">
+                                PRAYER IN PROGRESS
+                            </div>
+
+                            <div class="hero-big-text">
+                                Please Silence Your Phone
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="hero-content hero-message">
+                            <div class="hero-label">
+                                REMINDER
+                            </div>
+
+                            <div class="hero-big-text">
+                                Prepare for @_state.NextPrayer
+                            </div>
+                        </div>
+                    }
+
+                </div>
+
+                <!-- SECONDARY ZONE -->
+                <div class="secondary-zone">
+
+                    <div class="info-card">
+                        <div class="label">
+                            CURRENT TIME
+                        </div>
+
+                        <div class="value">
+                            @_uiNow.ToString("HH:mm:ss")
+                        </div>
+                    </div>
+
+                    <div class="info-card">
+                        <div class="label">
+                            NEXT PRAYER
+                        </div>
+
+                        <div class="value">
+                            @_state.NextPrayer
+                        </div>
+                    </div>
+
+                    <div class="info-card">
+                        <div class="label">
+                            NEXT ADHAN
+                        </div>
+
+                        <div class="value">
+                            @NextAdhanCountdown
+                        </div>
+                    </div>
+
+                    <div class="info-card">
+                        <div class="label">
+                            REMINDER
+                        </div>
+
+                        <div class="value">
+                            Silence Phones
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="footer">
+                @_state.NextPrayer
+            </div>
+
         </div>
-
-        <div class="block secondary">
-            <div class="label">NEXT @_state.NextPrayer</div>
-            <div class="value">@NextAdhanCountdown</div>
-        </div>
-
     </div>
-
-    <div class="bottom">
-        <span>@_state.NextPrayer</span>
-    </div>
-
-</div>
-
 }
 
 @code {
-private DisplayState? _state;
+    private DisplayState? _state;
 
-private DateTime _uiNow;
+    private DateTime _uiNow;
 
-private System.Timers.Timer? _timer;
+    private System.Timers.Timer? _timer;
 
-protected override async Task OnInitializedAsync()
-{
-    await Sync();
-
-    _timer = new System.Timers.Timer(1000);
-    _timer.Elapsed += OnTick;
-    _timer.AutoReset = true;
-    _timer.Start();
-}
-
-private void OnTick(object? sender, System.Timers.ElapsedEventArgs e)
-{
-    _ = InvokeAsync(() =>
+    protected override async Task OnInitializedAsync()
     {
+        await Sync();
+
+        _timer = new System.Timers.Timer(1000);
+        _timer.Elapsed += OnTick;
+        _timer.AutoReset = true;
+        _timer.Start();
+    }
+
+    private void OnTick(object? sender, System.Timers.ElapsedEventArgs e)
+    {
+        _ = InvokeAsync(() =>
+        {
+            _uiNow = DateTime.Now;
+            StateHasChanged();
+        });
+    }
+
+    private async Task Sync()
+    {
+        _state = await Service.GetStateAsync();
         _uiNow = DateTime.Now;
-        StateHasChanged();
-    });
-}
 
-private async Task Sync()
-{
-    _state = await Service.GetStateAsync();
-    _uiNow = DateTime.Now;
+        await InvokeAsync(StateHasChanged);
+    }
 
-    await InvokeAsync(StateHasChanged);
-}
+    private string IqamaCountdown
+    {
+        get
+        {
+            if (_state is null)
+                return "--:--";
 
-private string IqamaCountdown =>
-    _state?.Phase == DisplayPhase.BeforeIqama
-        ? Format(_state.CountdownToIqama)
-        : "--:--";
+            var now = DateTime.Now;
 
+            var currentPrayerTime = _state.CurrentAdhanTime;
+            var iqamaTime = _state.CurrentIqamaTime;
 
+            if (now < currentPrayerTime || now >= iqamaTime)
+                return "--:--";
 
-private static string Format(TimeSpan t) =>
-    t.TotalHours >= 1
-        ? t.ToString(@"hh\:mm\:ss")
-        : t.ToString(@"mm\:ss");
+            var remaining = iqamaTime - now;
 
-private string NextAdhanCountdown =>
-    _state is null
-        ? "--:--"
-       : Format(_state.CountDownToNextAdhan);
+            return Format(remaining);
+        }
+    }
 
-public void Dispose()
-{
-    if (_timer is null) return;
+    private string NextAdhanCountdown
+    {
+        get
+        {
+            if (_state is null)
+                return "--:--";
 
-    _timer.Elapsed -= OnTick;
-    _timer.Stop();
-    _timer.Dispose();
-}
+            var remaining = _state.NextAdhanTime - DateTime.Now;
 
+            if (remaining <= TimeSpan.Zero)
+                return "00:00";
+
+            return Format(remaining);
+        }
+    }
+
+    private static string Format(TimeSpan t) =>
+        t.TotalHours >= 1
+            ? t.ToString(@"hh\:mm\:ss")
+            : t.ToString(@"mm\:ss");
+
+    private async Task ToggleFullscreen()
+    {
+        await JS.InvokeVoidAsync("toggleFullscreen");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("autoScale");
+    }
+
+    public void Dispose()
+    {
+        if (_timer is null)
+            return;
+
+        _timer.Elapsed -= OnTick;
+        _timer.Stop();
+        _timer.Dispose();
+    }
 }

@@ -1,128 +1,174 @@
-/* IMPROVED — cleaner, consistent, state-driven, no dead styles */
+/* BASE */
 
 html, body {
-    height: 100%;
     margin: 0;
-    font-family: "Segoe UI", Arial, sans-serif;
-    background: #000; /* fallback */
-}
-
-/* ROOT */
-.layout-root {
-    height: 100vh;
+    height: 100%;
+    background: #0f1f14;
+    font-family: "Segoe UI", sans-serif;
+    color: white;
 }
 
 /* SCREEN */
+
 .screen {
-    height: 100%;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    padding: 40px;
-    box-sizing: border-box;
-    color: white;
+    width: 100%;
+    min-height: 100vh;
+    overflow: hidden;
 
-    /* smoother + more modern */
-    transition: background 0.4s ease, transform 0.2s ease;
+    background:
+            radial-gradient(circle at top right, rgba(255,255,255,0.08), transparent 35%),
+            linear-gradient(135deg, #173322, #2f6b42);
 
-    /* default fallback */
-    background: linear-gradient(135deg, #111827, #374151);
-}
-
-/* TOP / BOTTOM (shared) */
-.top,
-.bottom {
     display: flex;
-    justify-content: space-between;
-    font-size: 1.2rem;
-    opacity: 0.85;
-}
-
-/* separators */
-.top {
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    padding-bottom: 10px;
-}
-
-.bottom {
-    border-top: 1px solid rgba(255,255,255,0.08);
-    padding-top: 10px;
-}
-
-/* CENTER */
-.center {
-    display: flex;
-    flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 24px;
-    text-align: center;
 }
 
-/* MAIN PRAYER */
-.prayer {
-    font-size: clamp(3rem, 6vw, 5rem);
+/* SCALE */
+
+.viewport-scale {
+    width: 1920px;
+    height: 1080px;
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 48px 64px;
+    box-sizing: border-box;
+    transform-origin: top left;
+}
+
+/* HEADER */
+
+.header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    margin-bottom: 40px;
+}
+
+.time {
+    font-size: 3.2rem;
     font-weight: 700;
     letter-spacing: 2px;
 }
 
-/* STATUS */
-.status {
-    font-size: 2rem;
-    opacity: 0.9;
-    letter-spacing: 1px;
+.fullscreen-btn {
+    position: absolute;
+    right: 0;
+    top: 0;
+
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: white;
+
+    padding: 10px 14px;
+    border-radius: 12px;
+    cursor: pointer;
 }
 
-/* COUNTDOWN */
-.countdown {
-    font-size: clamp(3rem, 6vw, 5rem);
+/* MAIN */
+
+.main-layout {
+    flex: 1;
+
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 48px;
+    align-items: stretch;
+}
+
+/* HERO */
+
+.hero-zone {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 32px;
+}
+
+.prayer-name {
+    font-size: 5.5rem;
     font-weight: 800;
-    padding: 14px 44px;
-    border-radius: 18px;
+    letter-spacing: 3px;
+}
 
-    background: rgba(255,255,255,0.12);
-    backdrop-filter: blur(6px);
+.hero-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
 
+.hero-label {
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+    opacity: 0.8;
+}
+
+.hero-timer {
+    font-size: 8rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.hero-message {
+    gap: 24px;
+}
+
+.hero-big-text {
+    font-size: 3.2rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+/* SECONDARY */
+
+.secondary-zone {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-content: center;
+}
+
+.info-card {
+    padding: 28px;
+    border-radius: 20px;
+
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+
+    backdrop-filter: blur(8px);
+}
+
+.label {
+    font-size: 0.95rem;
     letter-spacing: 2px;
-    transition: transform 0.2s ease;
+    opacity: 0.7;
+    margin-bottom: 12px;
 }
 
-/* subtle hover polish (optional touch screens ignore) */
-.countdown:hover {
-    transform: scale(1.02);
+.value {
+    font-size: 2rem;
+    font-weight: 700;
 }
 
-/* STATE COLORS (STRICT) */
-.screen[data-phase="CurrentAdhan"] {
-    background: linear-gradient(135deg, #065f46, #10b981);
-}
+/* FOOTER */
 
-.screen[data-phase="BeforeIqama"] {
-    background: linear-gradient(135deg, #1e3a8a, #2563eb);
-}
+.footer {
+    margin-top: 40px;
+    text-align: center;
 
-.screen[data-phase="NextAdhan"] {
-    background: linear-gradient(135deg, #7f1d1d, #dc2626);
-}
-
-/* STATE EFFECTS (state-driven, no class coupling) */
-.screen[data-phase="BeforeIqama"] .countdown {
-    animation: pulse 1.4s infinite;
-}
-
-/* ANIMATION */
-@keyframes pulse {
-    0%   { transform: scale(1); opacity: 1; }
-    50%  { transform: scale(1.05); opacity: 0.85; }
-    100% { transform: scale(1); opacity: 1; }
+    font-size: 1.2rem;
+    opacity: 0.75;
 }
 
 /* LOADING */
+
 .loading {
     height: 100vh;
+
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: 2rem;
-    letter-spacing: 1px;
-    opacity: 0.8;
 }

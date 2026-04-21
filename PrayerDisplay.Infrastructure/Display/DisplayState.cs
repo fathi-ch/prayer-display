@@ -7,11 +7,12 @@ public sealed class DisplayState
     public DateTime Now { get; init; }
 
     public PrayerName CurrentPrayer { get; init; }
-
     public PrayerName NextPrayer { get; init; }
 
-    public TimeSpan CountDownToNextAdhan { get; init; }
-    public TimeSpan CountdownToIqama { get; init; }
-    
+    public DateTime CurrentAdhanTime { get; init; }
+    public DateTime CurrentIqamaTime { get; init; }
+
+    public DateTime NextAdhanTime { get; init; }
+
     public DisplayPhase Phase { get; init; }
 }

@@ -2,21 +2,24 @@
 
 <link href="css/display.css" rel="stylesheet" />
 <script src="js/prayerClock.js"></script>
+<script src="js/site.js"></script>
 
-<div class="page">
-    <div class="sidebar">
+<div class="app-shell">
+
+    @* Keep NavMenu for future admin mode *@
+    @* Enable later only for admin users *@
+    @*
+    <aside class="sidebar">
         <NavMenu />
-    </div>
+    </aside>
+    *@
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
-
-        <article class="content px-4">
+    <main class="main-content">
+        <article class="page-content">
             @Body
         </article>
     </main>
+
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
