@@ -12,7 +12,7 @@ public class DummyCsvScheduleSource : ICsvScheduleSource
             new Prayer(PrayerName.Fajr, new TimeOnly(5, 00), new TimeOnly(5, 20)),
             new Prayer(PrayerName.Dhuhr, new TimeOnly(13, 50), new TimeOnly(13, 55)),
             new Prayer(PrayerName.Asr, new TimeOnly(15, 00), new TimeOnly(15, 20)),
-            new Prayer(PrayerName.Maghrib, new TimeOnly(19, 30), new TimeOnly(19, 35)),
+            new Prayer(PrayerName.Maghrib, new TimeOnly(19, 04), new TimeOnly(19, 15)),
             new Prayer(PrayerName.Isha, new TimeOnly(21, 00), new TimeOnly(21, 20)),
         };
 

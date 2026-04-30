@@ -12,17 +12,22 @@
 }
 else
 {
-    <div class="screen" data-phase="@_state.Phase">
+    <div class="screen" data-phase="@_state.Phase" @ondblclick="ToggleFullscreen">
 
         <div class="viewport-scale">
 
             <!-- HEADER -->
             <div class="header">
-                <div class="time">@_uiNow.ToString("HH:mm:ss")</div>
 
-                <button class="fullscreen-btn" @onclick="ToggleFullscreen">
-                    ⛶
-                </button>
+                <div class="header-content">
+                    <div class="header-title">
+                        Prayer Schedule
+                    </div>
+
+                    <div class="header-subtitle">
+                        Day: @GetHijriDate() | @DateTime.Now.ToString("dddd, dd MMMM yyyy")
+                    </div>
+                </div>
             </div>
 
             <!-- MAIN LAYOUT -->
@@ -31,92 +36,127 @@ else
                 <!-- HERO ZONE -->
                 <div class="hero-zone">
 
-                    <div class="prayer-name">
-                        @_state.CurrentPrayer
+
+                    <div class="modal show d-block custom-modal-wrapper" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content custom-modal">
+
+                                <div class="modal-header">
+                                    <h5 class="modal-title">
+                                        PRAYER IN PROGRESS
+                                    </h5>
+                                </div>
+
+                                <div class="modal-body">
+
+                                    @if (!_isEditMode)
+                                    {
+                                        <div class="details-row">
+                                            @* <div class="details-label">Prayer</div> *@
+                                            <div class="details-value">@_selectedPrayerName</div>
+                                        </div>
+
+                                        <div class="details-row">
+                                            <div class="details-label">Adhan Time</div>
+                                            <div class="details-value">
+                                                @_selectedAdhanTime?.ToString("HH:mm")
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="mb-3">
+                                            <label class="form-label">Prayer</label>
+                                            <input
+                                                class="form-control"
+                                                value="@_selectedPrayerName"
+                                                readonly/>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Adhan Time</label>
+                                            <input
+                                                type="time"
+                                                class="form-control"
+                                                @bind-value="_selectedAdhanTime"
+                                                @bind-value:format="HH\\:mm"/>
+                                        </div>
+                                    }
+
+                                </div>
+
+                                <div class="modal-footer">
+
+                                    @if (!_isEditMode)
+                                    {
+                                        <button
+                                            class="btn btn-light modal-edit-btn"
+                                            @onclick="EnableEditMode">
+                                            Edit
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button
+                                            class="btn btn-secondary"
+                                            @onclick="ClosePrayerModal">
+                                            Cancel
+                                        </button>
+
+                                        <button class="btn btn-success">
+                                            Save
+                                        </button>
+                                    }
+
+                                </div>
+
+                            </div>
+                        </div>
                     </div>
-
-                    @{
-                        var now = DateTime.Now;
-
-                        var isBeforeIqama =
-                            now >= _state.CurrentAdhanTime &&
-                            now < _state.CurrentIqamaTime;
-
-                        var isDuringPrayer =
-                            now >= _state.CurrentIqamaTime &&
-                            now < _state.NextAdhanTime;
-                    }
-
-                    @if (isBeforeIqama)
-                    {
-                        <div class="hero-content">
-                            <div class="hero-label">
-                                IQAMA IN
-                            </div>
-
-                            <div class="hero-timer">
-                                @IqamaCountdown
-                            </div>
-                        </div>
-                    }
-                    else if (isDuringPrayer)
-                    {
-                        <div class="hero-content hero-message">
-                            <div class="hero-label">
-                                PRAYER IN PROGRESS
-                            </div>
-
-                            <div class="hero-big-text">
-                                Please Silence Your Phone
-                            </div>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="hero-content hero-message">
-                            <div class="hero-label">
-                                REMINDER
-                            </div>
-
-                            <div class="hero-big-text">
-                                Prepare for @_state.NextPrayer
-                            </div>
-                        </div>
-                    }
-
                 </div>
+
 
                 <!-- SECONDARY ZONE -->
                 <div class="secondary-zone">
-
                     <div class="info-card">
-                        <div class="label">
-                            CURRENT TIME
-                        </div>
 
-                        <div class="value">
-                            @_uiNow.ToString("HH:mm:ss")
-                        </div>
-                    </div>
+                        @{
+                            var now = DateTime.Now;
 
-                    <div class="info-card">
-                        <div class="label">
-                            NEXT PRAYER
-                        </div>
+                            var isBeforeIqama =
+                                now >= _state.CurrentAdhanTime &&
+                                now < _state.CurrentIqamaTime;
 
-                        <div class="value">
-                            @_state.NextPrayer
-                        </div>
-                    </div>
+                            var isDuringPrayer =
+                                now >= _state.CurrentIqamaTime &&
+                                now < _state.NextAdhanTime;
+                        }
 
-                    <div class="info-card">
-                        <div class="label">
-                            NEXT ADHAN
-                        </div>
+                        @if (isBeforeIqama)
+                        {
+                            <div class="label">
+                                IQAMA IN
+                            </div>
 
-                        <div class="value">
-                            @NextAdhanCountdown
-                        </div>
+                            <div class="value">
+                                @IqamaCountdown
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="label">
+                                NEXT PRAYER
+                            </div>
+
+                            <div class="value">
+                                @_state.NextPrayer
+                            </div>
+
+                            <div class="sub-value">
+                                In: @NextAdhanCountdown
+                            </div>
+                        }
+
                     </div>
 
                     <div class="info-card">
@@ -125,7 +165,7 @@ else
                         </div>
 
                         <div class="value">
-                            Silence Phones
+                            @GetReminderMessage()
                         </div>
                     </div>
 
@@ -135,9 +175,34 @@ else
 
             <!-- FOOTER -->
             <div class="footer">
-                @_state.NextPrayer
-            </div>
 
+                <div class="prayer-timeline">
+
+                    <div class="timeline-item @GetPrayerClass("Fajr")">
+                        Fajr
+                    </div>
+
+                    <div class="timeline-item @GetPrayerClass("Sunrise")">
+                        Sunrise
+                    </div>
+
+                    <div class="timeline-item @GetPrayerClass("Dhuhr")">
+                        Dhuhr
+                    </div>
+
+                    <div class="timeline-item @GetPrayerClass("Asr")">
+                        Asr
+                    </div>
+
+                    <div class="timeline-item @GetPrayerClass("Maghrib")">
+                        Maghrib
+                    </div>
+
+                    <div class="timeline-item @GetPrayerClass("Isha")">
+                        Isha
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 }
@@ -172,6 +237,27 @@ else
     {
         _state = await Service.GetStateAsync();
         _uiNow = DateTime.Now;
+
+        // ===============================
+        // PREFILL MODAL DEFAULT DATA
+        // Modal is always visible
+        // ===============================
+
+        if (_state is not null)
+        {
+            _selectedPrayerName = _state.CurrentPrayer.ToString();
+
+            // Next prayer adhan time
+            _selectedAdhanTime = TimeOnly.FromDateTime(
+                _state.CurrentAdhanTime
+            );
+
+            // Temporary iqama source
+            // Replace later with NextIqamaTime if available
+            _selectedIqamaTime = TimeOnly.FromDateTime(
+                _state.CurrentIqamaTime
+            );
+        }
 
         await InvokeAsync(StateHasChanged);
     }
@@ -226,7 +312,10 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
+        {
             await JS.InvokeVoidAsync("autoScale");
+            await JS.InvokeVoidAsync("drawIslamicPattern");
+        }
     }
 
     public void Dispose()
@@ -238,4 +327,154 @@ else
         _timer.Stop();
         _timer.Dispose();
     }
+
+    private string GetPrayerClass(string prayerName)
+    {
+        if (_state is null)
+            return string.Empty;
+
+        if (string.Equals(_state.CurrentPrayer.ToString(), prayerName, StringComparison.OrdinalIgnoreCase))
+            return "active";
+
+        if (string.Equals(_state.NextPrayer.ToString(), prayerName, StringComparison.OrdinalIgnoreCase))
+            return "next";
+
+        return string.Empty;
+    }
+
+    private string GetReminderMessage()
+    {
+        if (_state is null)
+            return string.Empty;
+
+        var now = DateTime.Now;
+
+        if (now >= _state.CurrentAdhanTime &&
+            now < _state.CurrentIqamaTime)
+            return "Prepare for Salah";
+
+        if (now >= _state.CurrentIqamaTime &&
+            now < _state.NextAdhanTime)
+            return "Please Silence Your Phone";
+
+        return $"Prepare for {_state.NextPrayer}";
+    }
+
+    private string GetHijriDate()
+    {
+        var hijri = new System.Globalization.HijriCalendar();
+        var now = DateTime.Now;
+
+        var day = hijri.GetDayOfMonth(now);
+        var month = hijri.GetMonth(now);
+        var year = hijri.GetYear(now);
+
+        string[] months =
+        {
+            "",
+            "Muharram",
+            "Safar",
+            "Rabi I",
+            "Rabi II",
+            "Jumada I",
+            "Jumada II",
+            "Rajab",
+            "Shaaban",
+            "Ramadan",
+            "Shawwal",
+            "Dhul Qadah",
+            "Dhul Hijjah"
+        };
+
+        return $"{day} {months[month]} {year}";
+    }
+
+    private bool _showPrayerModal = false;
+    private bool _isEditMode = false;
+
+    private string _selectedPrayerName = string.Empty;
+    private TimeOnly? _selectedAdhanTime;
+    private TimeOnly? _selectedIqamaTime;
+
+
+// ===============================
+// OPEN MODAL + PREFILL DATA
+// ===============================
+
+    private void OpenPrayerModal()
+    {
+        if (_state is null)
+            return;
+
+        /*
+         * Current target:
+         * Open modal from NEXT PRAYER card
+         */
+
+        _selectedPrayerName = _state.CurrentPrayer.ToString();
+
+        /*
+         * Use NextAdhanTime for Adhan
+         */
+        _selectedAdhanTime = TimeOnly.FromDateTime(
+            _state.CurrentAdhanTime
+        );
+
+        /*
+         * Temporary:
+         * Use CurrentIqamaTime for Iqama
+         * until dedicated NextIqamaTime exists
+         */
+        _selectedIqamaTime = TimeOnly.FromDateTime(
+            _state.CurrentIqamaTime
+        );
+
+        /*
+         * Default state = readonly mode
+         */
+        _isEditMode = false;
+
+        /*
+         * Show modal
+         */
+        _showPrayerModal = true;
+
+        InvokeAsync(StateHasChanged);
+    }
+
+
+// ===============================
+// ENABLE EDIT MODE
+// ===============================
+
+    private void EnableEditMode()
+    {
+        _isEditMode = true;
+    }
+
+
+// ===============================
+// CLOSE MODAL
+// ===============================
+
+    private void ClosePrayerModal()
+    {
+        _showPrayerModal = false;
+        _isEditMode = false;
+    }
+
+
+// ===============================
+// OPTIONAL DEBUG CHECK
+// Remove later after validation
+// ===============================
+
+    private string DebugModalState()
+    {
+        return
+            $"Prayer: {_selectedPrayerName} | " +
+            $"Adhan: {_selectedAdhanTime} | " +
+            $"Iqama: {_selectedIqamaTime}";
+    }
+
 }
