@@ -1,0 +1,147 @@
+<div class="hero-zone">
+    @if (!_editMode)
+    {
+        <div class="hero-label">@(IsArabic ? "الصلاة الحالية" : "Current Prayer")</div>
+
+        <div class="hero-prayer-name">@DisplayName(PrayerName)</div>
+
+        <div class="hero-times">
+            <div class="hero-time-block">
+                <div class="hero-time-label">@(IsArabic ? "الأذان" : "Adhan")</div>
+                <div class="hero-time-value">@AdhanTime?.ToString("HH:mm")</div>
+            </div>
+            <div class="hero-time-block">
+                <div class="hero-time-label">@(IsArabic ? "الإقامة" : "Iqama")</div>
+                <div class="hero-time-value">@IqamaTime?.ToString("HH:mm")</div>
+            </div>
+        </div>
+
+        <button class="hero-edit-btn" @onclick="EnableEdit">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+            @(IsArabic ? "تعديل" : "Edit")
+        </button>
+    }
+    else
+    {
+        <div class="edit-panel">
+            <div class="edit-panel-title">@(IsArabic ? "تعديل الصلاة" : "Edit Prayer")</div>
+
+            <div class="edit-field">
+                <label class="edit-label">@(IsArabic ? "الصلاة" : "Prayer")</label>
+                <input class="edit-input" value="@DisplayName(PrayerName)" readonly/>
+            </div>
+
+            <div class="edit-field">
+                <label class="edit-label">@(IsArabic ? "وقت الأذان" : "Adhan Time")</label>
+                <input type="time" class="edit-input"
+                       value="@_editAdhan?.ToString("HH:mm")"
+                       @oninput="OnAdhanInput"/>
+            </div>
+
+            <div class="edit-field">
+                <label class="edit-label">@(IsArabic ? "وقت الإقامة" : "Iqama Time")</label>
+                <input type="time" class="edit-input"
+                       @bind-value="_editIqama"
+                       @bind-value:event="oninput"/>
+            </div>
+
+            @if (!string.IsNullOrEmpty(_editError))
+            {
+                <div class="edit-error">@_editError</div>
+            }
+
+            <div class="edit-actions">
+                @if (HasActiveOverride)
+                {
+                    <button class="btn-clear-override" @onclick="ClearOverride">
+                        @(IsArabic ? "إعادة الضبط" : "Reset to Default")
+                    </button>
+                }
+                <button class="btn-cancel" @onclick="Cancel">@(IsArabic ? "إلغاء" : "Cancel")</button>
+                <button class="btn-save"   @onclick="Save">@(IsArabic ? "حفظ" : "Save")</button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public bool      IsArabic         { get; set; }
+    [Parameter] public string?   PrayerName       { get; set; }
+    [Parameter] public TimeOnly? AdhanTime         { get; set; }
+    [Parameter] public TimeOnly? IqamaTime         { get; set; }
+    [Parameter] public bool      HasActiveOverride { get; set; }
+
+    [Parameter] public EventCallback<(TimeOnly Adhan, TimeOnly Iqama)> OnSave          { get; set; }
+    [Parameter] public EventCallback                                    OnClearOverride { get; set; }
+
+    private bool      _editMode  = false;
+    private TimeOnly? _editAdhan;
+    private TimeOnly? _editIqama;
+    private string    _editError = string.Empty;
+
+    private void EnableEdit()
+    {
+        _editAdhan = AdhanTime;
+        _editIqama = IqamaTime;
+        _editError = string.Empty;
+        _editMode  = true;
+    }
+
+    private void Cancel()
+    {
+        _editMode  = false;
+        _editError = string.Empty;
+    }
+
+    private void OnAdhanInput(ChangeEventArgs e)
+    {
+        if (!TimeOnly.TryParse(e.Value?.ToString(), out var newAdhan)) return;
+
+        var oldAdhan = _editAdhan ?? AdhanTime;
+        var oldIqama = _editIqama ?? IqamaTime;
+
+        if (oldAdhan.HasValue && oldIqama.HasValue)
+            _editIqama = newAdhan.Add(oldIqama.Value - oldAdhan.Value);
+
+        _editAdhan = newAdhan;
+    }
+
+    private async Task Save()
+    {
+        if (_editAdhan is null || _editIqama is null) return;
+
+        if (_editIqama.Value <= _editAdhan.Value)
+        {
+            _editError = IsArabic
+                ? "وقت الإقامة يجب أن يكون بعد وقت الأذان"
+                : "Iqama time must be after Adhan time.";
+            return;
+        }
+
+        _editMode  = false;
+        _editError = string.Empty;
+        await OnSave.InvokeAsync((_editAdhan.Value, _editIqama.Value));
+    }
+
+    private async Task ClearOverride()
+    {
+        _editMode = false;
+        await OnClearOverride.InvokeAsync();
+    }
+
+    private string DisplayName(string? name) => IsArabic
+        ? name switch
+        {
+            "Fajr"    => "الفجر",
+            "Sunrise" => "الشروق",
+            "Dhuhr"   => "الظهر",
+            "Asr"     => "العصر",
+            "Maghrib" => "المغرب",
+            "Isha"    => "العشاء",
+            _         => name ?? string.Empty
+        }
+        : name ?? string.Empty;
+}

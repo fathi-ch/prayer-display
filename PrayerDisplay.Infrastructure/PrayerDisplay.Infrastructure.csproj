@@ -2,10 +2,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PrayerDisplay.Domain\PrayerDisplay.Domain.csproj" />
+    <ProjectReference Include="..\PrayerDisplay.Application\PrayerDisplay.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Folder Include="Events\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.8" />
   </ItemGroup>
 
   <PropertyGroup>

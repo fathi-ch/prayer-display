@@ -3,6 +3,6 @@ using PrayerDisplay.Domain.Models;
 
 namespace PrayerDisplay.Infrastructure.Scheduling;
 
-public record DailyEntry(IReadOnlyList<Prayer> Prayers , IReadOnlyList<SpecialTimeEntry> Specials)
+public record DailyEntry(DateOnly Date, IReadOnlyList<Prayer> Prayers , IReadOnlyList<SpecialTimeEntry> Specials)
 {
 }

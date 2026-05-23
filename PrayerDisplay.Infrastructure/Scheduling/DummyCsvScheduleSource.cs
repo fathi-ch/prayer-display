@@ -5,28 +5,27 @@ namespace PrayerDisplay.Infrastructure.Scheduling;
 
 public class DummyCsvScheduleSource : ICsvScheduleSource
 {
-    public DailyEntry GetPrayersByDate(DateOnly date, CancellationToken ct = default)
+    public Task<DailyEntry> GetPrayersByDateAsync(DateOnly date, CancellationToken ct = default)
     {
+        var dhuhrTime = date.DayOfWeek == DayOfWeek.Friday
+            ? new TimeOnly(13, 00)
+            : new TimeOnly(13, 50);
+
         var prayers = new[]
         {
-            new Prayer(PrayerName.Fajr, new TimeOnly(5, 00), new TimeOnly(5, 20)),
-            new Prayer(PrayerName.Dhuhr, new TimeOnly(13, 50), new TimeOnly(13, 55)),
-            new Prayer(PrayerName.Asr, new TimeOnly(15, 00), new TimeOnly(15, 20)),
-            new Prayer(PrayerName.Maghrib, new TimeOnly(19, 04), new TimeOnly(19, 15)),
-            new Prayer(PrayerName.Isha, new TimeOnly(21, 00), new TimeOnly(21, 20)),
+            new Prayer(PrayerName.Fajr,    new TimeOnly(5,  00)),
+            new Prayer(PrayerName.Dhuhr,   dhuhrTime),
+            new Prayer(PrayerName.Asr,     new TimeOnly(15, 00)),
+            new Prayer(PrayerName.Maghrib, new TimeOnly(19, 04)),
+            new Prayer(PrayerName.Isha,    new TimeOnly(21, 00)),
         };
 
         var specials = new[]
         {
-            new SpecialTimeEntry(SpecialTime.Imsak, new TimeOnly(4, 50)),
-            new SpecialTimeEntry(SpecialTime.Sunrise, new TimeOnly(6, 30))
+            new SpecialTimeEntry(SpecialTime.Imsak,   new TimeOnly(4, 50)),
+            new SpecialTimeEntry(SpecialTime.Sunrise,  new TimeOnly(6, 30)),
         };
 
-        return prayers.Length != 5
-            ? throw new ArgumentException("Exactly 5 prayers required")
-            :
-            // if (prayers.Select(p => p.Name).Distinct<PrayerName>().Count() != 5)
-            //     throw new ArgumentException("Duplicate prayers detected");
-            new DailyEntry(prayers.AsReadOnly(), specials.AsReadOnly());
+        return Task.FromResult(new DailyEntry(date, prayers.AsReadOnly(), specials.AsReadOnly()));
     }
 }

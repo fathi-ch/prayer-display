@@ -1,0 +1,26 @@
+<div class="prayer-timeline">
+    <div class="timeline-item @GetClass("Fajr")">@(IsArabic ? "الفجر" : "Fajr")</div>
+    <div class="timeline-sep"></div>
+    <div class="timeline-item @GetClass("Sunrise")">@(IsArabic ? "الشروق" : "Sunrise")</div>
+    <div class="timeline-sep"></div>
+    <div class="timeline-item @GetClass("Dhuhr")">@(IsArabic ? "الظهر" : "Dhuhr")</div>
+    <div class="timeline-sep"></div>
+    <div class="timeline-item @GetClass("Asr")">@(IsArabic ? "العصر" : "Asr")</div>
+    <div class="timeline-sep"></div>
+    <div class="timeline-item @GetClass("Maghrib")">@(IsArabic ? "المغرب" : "Maghrib")</div>
+    <div class="timeline-sep"></div>
+    <div class="timeline-item @GetClass("Isha")">@(IsArabic ? "العشاء" : "Isha")</div>
+</div>
+
+@code {
+    [Parameter] public bool    IsArabic      { get; set; }
+    [Parameter] public string? CurrentPrayer { get; set; }
+    [Parameter] public string? NextPrayer    { get; set; }
+
+    private string GetClass(string name)
+    {
+        if (string.Equals(CurrentPrayer, name, StringComparison.OrdinalIgnoreCase)) return "active";
+        if (string.Equals(NextPrayer,    name, StringComparison.OrdinalIgnoreCase)) return "next";
+        return string.Empty;
+    }
+}

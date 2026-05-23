@@ -15,4 +15,8 @@ public sealed class DisplayState
     public DateTime NextAdhanTime { get; init; }
 
     public DisplayPhase Phase { get; init; }
+
+    public int AdhanDurationMinutes { get; init; }
+
+    public RawatibSetting? CurrentRawatib { get; init; }
 }

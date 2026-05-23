@@ -2,23 +2,11 @@ namespace PrayerDisplay.Infrastructure.Scheduling;
 
 public class PrayerScheduleBuilder : IPrayerScheduleBuilder
 {
-    private readonly ICsvScheduleSource _csv;
+    private readonly ICsvScheduleSource _source;
 
-    public PrayerScheduleBuilder(ICsvScheduleSource csv)
-    {
-        _csv = csv;
-    }
-    
+    public PrayerScheduleBuilder(ICsvScheduleSource source) => _source = source;
 
-    public Task<DailyEntry> BuildEntryAsync(DateOnly date, CancellationToken ct = default)
-    {
-        var schedule = _csv.GetPrayersByDate(date, ct);
-        
-        if (schedule is null)
-            throw new InvalidOperationException("No schedule found for the given date");
-
-        return Task.FromResult(schedule);
-        
-    }
+    public Task<DailyEntry> BuildEntryAsync(DateOnly date, CancellationToken ct = default) =>
+        _source.GetPrayersByDateAsync(date, ct);
     
 }
