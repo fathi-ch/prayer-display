@@ -24,6 +24,29 @@
             @(IsArabic ? "تعديل" : "Edit")
         </button>
     }
+    else if (!_unlocked)
+    {
+        <form class="edit-panel" @onsubmit="UnlockAsync">
+            <div class="edit-panel-title">@(IsArabic ? "كلمة المرور" : "Password")</div>
+
+            <div class="edit-field">
+                <label class="edit-label" for="heroPassword">@(IsArabic ? "أدخل كلمة المرور للتعديل" : "Enter the password to edit")</label>
+                <input id="heroPassword" type="password" class="edit-input"
+                       autocomplete="current-password"
+                       @bind="_password" @bind:event="oninput"/>
+            </div>
+
+            @if (_passwordError)
+            {
+                <div class="edit-error">@(IsArabic ? "كلمة المرور غير صحيحة." : "Wrong password. Try again.")</div>
+            }
+
+            <div class="edit-actions">
+                <button type="button" class="btn-cancel" @onclick="Cancel">@(IsArabic ? "إلغاء" : "Cancel")</button>
+                <button type="submit" class="btn-save" disabled="@_checkingPassword">@(IsArabic ? "دخول" : "Unlock")</button>
+            </div>
+        </form>
+    }
     else
     {
         <div class="edit-panel">
@@ -82,6 +105,12 @@
     private TimeOnly? _editIqama;
     private string    _editError = string.Empty;
 
+    // Unlocked for one edit only — the display is a public screen (see AdminPassword).
+    private bool   _unlocked;
+    private bool   _passwordError;
+    private bool   _checkingPassword;
+    private string _password = string.Empty;
+
     private void EnableEdit()
     {
         _editAdhan = AdhanTime;
@@ -94,6 +123,31 @@
     {
         _editMode  = false;
         _editError = string.Empty;
+        Lock();
+    }
+
+    private async Task UnlockAsync()
+    {
+        _checkingPassword = true;
+        if (AdminPassword.Matches(_password))
+        {
+            _unlocked      = true;
+            _passwordError = false;
+        }
+        else
+        {
+            await Task.Delay(1000); // slow down guessing
+            _passwordError = true;
+        }
+        _password         = string.Empty;
+        _checkingPassword = false;
+    }
+
+    private void Lock()
+    {
+        _unlocked      = false;
+        _passwordError = false;
+        _password      = string.Empty;
     }
 
     private void OnAdhanInput(ChangeEventArgs e)
@@ -123,12 +177,14 @@
 
         _editMode  = false;
         _editError = string.Empty;
+        Lock();
         await OnSave.InvokeAsync((_editAdhan.Value, _editIqama.Value));
     }
 
     private async Task ClearOverride()
     {
         _editMode = false;
+        Lock();
         await OnClearOverride.InvokeAsync();
     }
 

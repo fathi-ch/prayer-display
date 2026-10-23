@@ -63,7 +63,6 @@ public partial class Home : IDisposable
         if (!firstRender) return;
 
         await JS.InvokeVoidAsync("autoScale");
-        await JS.InvokeVoidAsync("drawIslamicPattern");
         await JS.InvokeVoidAsync("initAutoFullscreen");
         await JS.InvokeVoidAsync("checkResolution");
 

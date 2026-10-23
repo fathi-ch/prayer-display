@@ -1,11 +1,38 @@
 @page "/admin/schedule"
 @rendermode InteractiveServer
 
+<div class="admin-page">
+@if (!_unlocked)
+{
+    <div class="container-fluid py-5" style="max-width: 420px;" dir="@(_isArabic ? "rtl" : "ltr")">
+        <h2 class="mb-4 text-center">@(_isArabic ? "لوحة الإدارة" : "Admin Panel")</h2>
+        <form class="card bg-dark border-secondary" @onsubmit="UnlockAsync">
+            <div class="card-body">
+                <label class="form-label text-muted small" for="adminPassword">@(_isArabic ? "كلمة المرور" : "Password")</label>
+                <input id="adminPassword" type="password" class="form-control bg-black text-light border-secondary mb-3"
+                       autocomplete="current-password"
+                       @bind="_password" @bind:event="oninput" />
+                @if (_passwordError)
+                {
+                    <div class="text-danger small mb-3">@(_isArabic ? "كلمة المرور غير صحيحة." : "Wrong password. Try again.")</div>
+                }
+                <button type="submit" class="btn btn-success w-100" disabled="@_checkingPassword">
+                    @(_isArabic ? "دخول" : "Unlock")
+                </button>
+            </div>
+        </form>
+        <div class="text-center mt-3">
+            <a href="/" class="text-muted small">@(_isArabic ? "العودة إلى العرض" : "Back to display")</a>
+        </div>
+    </div>
+}
+else
+{
 <div class="container-fluid py-4" style="max-width: 960px;" dir="@(_isArabic ? "rtl" : "ltr")" @ondblclick="ToggleFullscreen">
 
     <!-- HEADER ROW -->
     <div class="d-flex align-items-center mb-4 gap-3">
-        <a href="/" class="btn btn-sm" style="background-color: #2f6b42; border-color: #245638; color: #fff; font-weight: 600; letter-spacing: 1px;">
+        <a href="/" class="btn btn-sm" style="background-color: #2f6b42; border-color: #245638; color: #fff; font-weight: 600;">
             @(_isArabic ? "العرض ←" : "← Back to Display")
         </a>
         <h2 class="mb-0 text-warning">@(_isArabic ? "لوحة الإدارة" : "Admin Panel")</h2>
@@ -739,4 +766,6 @@
 
     </div><!-- /tab-content -->
 
+</div>
+}
 </div>

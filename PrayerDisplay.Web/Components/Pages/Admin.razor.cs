@@ -17,6 +17,12 @@ public partial class Admin
     [Inject] private IRawatibSettingsRepository RawatibRepo     { get; set; } = default!;
     [Inject] private IJSRuntime                 JS              { get; set; } = default!;
 
+    // ── Access (see AdminPassword) — locks again when the page is left ───────
+    private bool   _unlocked;
+    private bool   _passwordError;
+    private bool   _checkingPassword;
+    private string _password = string.Empty;
+
     // ── Language ──────────────────────────────────────────────────────────────
     private bool   _isArabic  = true;
     private string _activeTab = "schedule";
@@ -97,6 +103,23 @@ public partial class Admin
         await RefreshScheduleStatusAsync();
         await LoadRemindersAsync();
         StateHasChanged();
+    }
+
+    private async Task UnlockAsync()
+    {
+        _checkingPassword = true;
+        if (AdminPassword.Matches(_password))
+        {
+            _unlocked      = true;
+            _passwordError = false;
+        }
+        else
+        {
+            await Task.Delay(1000); // slow down guessing
+            _passwordError = true;
+        }
+        _password         = string.Empty;
+        _checkingPassword = false;
     }
 
     // ── Schedule ──────────────────────────────────────────────────────────────

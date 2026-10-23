@@ -76,20 +76,23 @@ window.watchHijriOffset = (dotnetRef) => {
 };
 window.stopWatchingHijriOffset = () => { window._hijriOffsetRef = null; };
 
+// Layout is designed at 1080px tall and needs at least 1440px of width.
+// Scale by height, or by width on narrow/portrait screens, then size the
+// layout box so it covers the screen exactly — no clipping, no letterbox.
+// Values live on <html> as CSS variables, so every .viewport-scale Blazor
+// re-creates (e.g. after the iqama/prayer screens) is scaled automatically.
 window.autoScale = () => {
     const baseHeight = 1080;
-    const el = document.querySelector(".viewport-scale");
-    if (!el) return;
+    const minWidth   = 1440;
+    const w = window.innerWidth, h = window.innerHeight;
+    const scale = Math.min(h / baseHeight, w / minWidth);
 
-    // Always scale to fill the full screen height.
-    // Width is set so that after scaling it exactly covers the screen width —
-    // no letterbox bars on ultrawide or non-standard aspect ratios.
-    const scale = window.innerHeight / baseHeight;
-    const scaledWidth = Math.ceil(window.innerWidth / scale);
-
-    el.style.width     = scaledWidth + 'px';
-    el.style.transform = `scale(${scale})`;
+    const root = document.documentElement.style;
+    root.setProperty('--vs-scale', scale);
+    root.setProperty('--vs-w', Math.ceil(w / scale) + 'px');
+    root.setProperty('--vs-h', Math.ceil(h / scale) + 'px');
 };
+window.autoScale();
 
 window.toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -129,7 +132,8 @@ window.checkResolution = () => {
     const currentEl = overlay.querySelector('.res-current');
     if (currentEl) currentEl.textContent = `${w} × ${h}`;
 
-    if (w < MIN_W || h < MIN_H) {
+    // Orientation-agnostic: a 1080×1920 portrait screen is fine.
+    if (Math.max(w, h) < MIN_W || Math.min(w, h) < MIN_H) {
         overlay.classList.add('visible');
     } else {
         overlay.classList.remove('visible');
@@ -139,38 +143,3 @@ window.checkResolution = () => {
 window.addEventListener("load", () => { window.autoScale(); window.checkResolution(); });
 window.addEventListener("resize", () => { window.autoScale(); window.checkResolution(); });
 
-window.drawIslamicPattern = () => {
-    const container = document.querySelector('.viewport-scale');
-    if (!container) return;
-
-    document.querySelector('.islamic-bg-layer')?.remove();
-
-    const layer = document.createElement('div');
-    layer.className = 'islamic-bg-layer';
-
-    const shapes = [
-        { size: 520, top: '-5%', left: '-4%' },
-        { size: 360, top: '8%', left: '77%' },
-        { size: 430, top: '56%', left: '80%' },
-        { size: 320, top: '72%', left: '4%' },
-        { size: 250, top: '42%', left: '41%' },
-        { size: 200, top: '80%', left: '56%' }
-    ];
-
-    shapes.forEach(item => {
-        const shape = document.createElement('div');
-        shape.className = 'islamic-shape';
-
-        const center = document.createElement('span');
-
-        shape.style.width = `${item.size}px`;
-        shape.style.height = `${item.size}px`;
-        shape.style.top = item.top;
-        shape.style.left = item.left;
-
-        shape.appendChild(center);
-        layer.appendChild(shape);
-    });
-
-    container.prepend(layer);
-};

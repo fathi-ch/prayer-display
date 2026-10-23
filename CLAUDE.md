@@ -7,7 +7,7 @@ Blazor Server (.NET 10) prayer times display for a mosque. Clean architecture:
 - `PrayerDisplay.Infrastructure` — EF Core SQLite, display state, scheduling
 - `PrayerDisplay.Web` — Blazor Server interactive app (SignalR)
 
-Single NuGet dependency across all projects: `Microsoft.EntityFrameworkCore.Sqlite v10.0.8`.
+NuGet dependencies (all in Infrastructure): `Microsoft.EntityFrameworkCore.Sqlite v10.0.8`, plus a security pin `SQLitePCLRaw.bundle_e_sqlite3 v2.1.14` (EF's transitive 2.1.11 is flagged by GHSA-2m69-gcr7-jv3q). Remove the pin once EF ships a fixed dependency.
 
 ## Key Architectural Facts
 
@@ -39,9 +39,8 @@ Single NuGet dependency across all projects: `Microsoft.EntityFrameworkCore.Sqli
 | `getPreferredScreen` / `setPreferredScreen` | localStorage |
 | `getAvailableScreens` | Window Management API — returns `null` if unsupported, `[]` if denied |
 | `openDisplayOnScreen(index)` | opens popup on specific monitor |
-| `autoScale` | scales `.viewport-scale` to 1080p base height |
+| `autoScale` | sets `--vs-scale/--vs-w/--vs-h` on `<html>` (1080 base height, min 1440 base width); CSS on `.viewport-scale` reads them, so re-created elements stay scaled |
 | `toggleFullscreen` / `initAutoFullscreen` | `requestFullscreen` with `.catch(() => {})` |
-| `drawIslamicPattern` | DOM manipulation, decorative circles |
 | `checkResolution` | shows overlay if < 1280×720 |
 
 ---
@@ -106,7 +105,7 @@ Remove from pages in the RCL. Apply at `<RouteView>` level in `Routes.razor` (We
 | Function | Android WebView behaviour |
 |---|---|
 | `localStorage` | ✅ Works |
-| `autoScale`, `drawIslamicPattern` | ✅ Works |
+| `autoScale` | ✅ Works |
 | `requestFullscreen` | ⚠ Silently rejected — already wrapped in `.catch(() => {})` |
 | `getAvailableScreens` | ✅ Returns `null` (no `getScreenDetails` in WebView) — Admin shows "not supported" |
 | `watchHijriOffset` storage event | ⚠ Never fires (single WebView, no cross-tab) — harmless |

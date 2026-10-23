@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.8" />
+    <!-- Pin: EF Core 10.0.8 pulls 2.1.11, flagged by GHSA-2m69-gcr7-jv3q (CVE-2025-6965). Drop when EF ships a fixed dependency. -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
   </ItemGroup>
 
   <PropertyGroup>
