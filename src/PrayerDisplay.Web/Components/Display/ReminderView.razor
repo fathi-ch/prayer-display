@@ -1,0 +1,55 @@
+@* One reminder, typeset by kind. Used by the display card, the adhkar screen and the admin preview. *@
+@{
+    // Verses, hadith and adhkar are Arabic originals: Arabic leads. Notices follow the screen language.
+    var arabicFirst = IsArabic || Reminder.Kind != ReminderKind.Notice;
+    var primary     = arabicFirst ? Reminder.TextAr : Reminder.TextEn;
+    var secondary   = arabicFirst ? Reminder.TextEn : Reminder.TextAr;
+    if (string.IsNullOrWhiteSpace(primary))
+    {
+        (primary, secondary) = (secondary, null);
+        arabicFirst          = !arabicFirst;
+    }
+    var primaryLang   = arabicFirst ? "ar" : "en";
+    var secondaryLang = arabicFirst ? "en" : "ar";
+    var isLong        = (primary?.Length ?? 0) > LongTextChars;
+    var icon          = Reminder.Kind == ReminderKind.Notice ? IconSvg(Reminder.Icon) : null;
+}
+<div class="reminder-view kind-@Reminder.Kind.ToString().ToLowerInvariant() @(isLong ? "is-long" : "")">
+    @if (icon is not null)
+    {
+        <div class="reminder-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                @((MarkupString)icon)
+            </svg>
+        </div>
+    }
+    <p class="reminder-primary" lang="@primaryLang" dir="@(arabicFirst ? "rtl" : "ltr")">@primary</p>
+    @if (!string.IsNullOrWhiteSpace(secondary))
+    {
+        <p class="reminder-secondary" lang="@secondaryLang" dir="@(arabicFirst ? "ltr" : "rtl")">@secondary</p>
+    }
+    @if (!string.IsNullOrWhiteSpace(Reminder.Source))
+    {
+        <p class="reminder-source" lang="ar" dir="rtl">@Reminder.Source</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Reminder Reminder { get; set; } = default!;
+    [Parameter]                 public bool     IsArabic { get; set; }
+
+    // Above this many characters the primary text steps down a size so it still fits.
+    private const int LongTextChars = 120;
+
+    public static string? IconSvg(string? iconName) => iconName switch
+    {
+        "volume-x"   => """<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>""",
+        "moon"       => """<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>""",
+        "book-open"  => """<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 0 3-3h7z"/>""",
+        "hands-pray" => """<path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>""",
+        "heart"      => """<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>""",
+        "star"       => """<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>""",
+        _            => null,
+    };
+}

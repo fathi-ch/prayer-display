@@ -1,0 +1,126 @@
+@implements IDisposable
+
+@if (Current is { } current)
+{
+    var multiple = Reminders.Count > 1;
+    <div class="info-card reminder-card @(FullScreen ? "reminder-full" : "") @(_reminderHighlight ? "reminder-highlight" : "")">
+        @if (!FullScreen)
+        {
+            <div class="card-label">@(IsArabic ? "تذكيرات" : "Reminders")</div>
+        }
+
+        <div class="reminder-content @(_reminderFading ? "fading" : "")">
+            <ReminderView Reminder="@current" IsArabic="@IsArabic" />
+        </div>
+
+        @if (multiple)
+        {
+            <div class="reminder-progress" @key="_reminderIndex" style="--dwell: @(DwellSeconds(current))s"></div>
+
+            <div class="reminder-dots">
+                @for (int i = 0; i < Reminders.Count; i++)
+                {
+                    <div class="reminder-dot @(i == _reminderIndex ? "active" : "")"></div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<Reminder> Reminders  { get; set; } = [];
+    [Parameter] public bool                    IsArabic   { get; set; }
+    [Parameter] public bool                    FullScreen { get; set; }
+
+    private int  _reminderIndex     = 0;
+    private int  _reminderTick      = 0;
+    private bool _reminderHighlight = false;
+    private bool _reminderFading    = false;
+    private int  _highlightTick     = 0;
+    private bool _disposed          = false;
+
+    private IReadOnlyList<Reminder>? _lastReminders;
+    private System.Timers.Timer?     _timer;
+
+    private Reminder? Current =>
+        Reminders.Count > 0 && _reminderIndex < Reminders.Count ? Reminders[_reminderIndex] : null;
+
+    // Each reminder stays up long enough to be read (see ReminderRules.DisplayDuration).
+    private static int DwellSeconds(Reminder r) =>
+        (int)Math.Round(ReminderRules.DisplayDuration(r).TotalSeconds);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_lastReminders, Reminders)) return;
+        _lastReminders  = Reminders;
+        _reminderIndex  = 0;
+        _reminderTick   = 0;
+        _reminderFading = false;
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return Task.CompletedTask;
+        _timer = new System.Timers.Timer(1000);
+        _timer.Elapsed   += OnTick;
+        _timer.AutoReset =  true;
+        _timer.Start();
+        return Task.CompletedTask;
+    }
+
+    private void OnTick(object? sender, System.Timers.ElapsedEventArgs e)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (Current is not { } current || Reminders.Count < 2) return;
+
+            _reminderTick++;
+
+            if (_highlightTick > 0)
+            {
+                _highlightTick++;
+                if (_highlightTick >= 2)
+                {
+                    _reminderHighlight = false;
+                    _highlightTick     = 0;
+                }
+            }
+
+            if (_reminderTick >= DwellSeconds(current))
+            {
+                _reminderTick = 0;
+                _ = CycleAsync();
+                return;
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private async Task CycleAsync()
+    {
+        _reminderFading = true;
+        await InvokeAsync(StateHasChanged);
+
+        await Task.Delay(380);
+        if (_disposed) return;
+
+        await InvokeAsync(() =>
+        {
+            _reminderIndex     = (_reminderIndex + 1) % Reminders.Count;
+            _reminderFading    = false;
+            _reminderHighlight = true;
+            _highlightTick     = 0;
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_timer is null) return;
+        _timer.Elapsed -= OnTick;
+        _timer.Stop();
+        _timer.Dispose();
+    }
+}

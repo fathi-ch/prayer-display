@@ -1,7 +1,7 @@
 # PrayerDisplaySystem — Claude Context
 
 ## Project Overview
-Blazor Server (.NET 10) prayer times display for a mosque. Clean architecture:
+Blazor Server (.NET 10) prayer times display for a mosque. Projects live in `src/`, tests in `tests/`, deployment scripts in `scripts/`. Clean architecture:
 - `PrayerDisplay.Domain` — pure records, no deps
 - `PrayerDisplay.Application` — repository interfaces only
 - `PrayerDisplay.Infrastructure` — EF Core SQLite, display state, scheduling
@@ -19,7 +19,7 @@ NuGet dependencies (all in Infrastructure): `Microsoft.EntityFrameworkCore.Sqlit
 
 ### Data layer
 - SQLite DB path: `Data Source=prayer_display.db` (relative, works for web)
-- `EnsureCreatedAsync()` on startup — no migrations yet
+- `DatabaseInitializer.InitializeAsync()` on startup: `EnsureCreatedAsync()` plus idempotent `ALTER TABLE` patches for columns added later (no EF migrations yet). New columns go there, and existing installs keep their data
 - `PrayerName` enum starts at **1** (Fajr=1…Isha=5) — EF Core `HasData()` rejects PK=0
 - All repositories are `Scoped`; `ITimeProvider` is `Singleton`
 - `DisplayStateService.GetStateAsync()` is called on every 10s tick — it reads all per-prayer settings fresh each call (no caching needed)
@@ -28,7 +28,6 @@ NuGet dependencies (all in Infrastructure): `Microsoft.EntityFrameworkCore.Sqlit
 - `@{ var x = ...; }` (no `@`) at start of `else {}` block before any HTML output causes **RZ1010** — hoist the declaration before the `@if` instead
 - `@bind` on `type="date"` or `type="time"` with a `string` field fails — use `value="@field" @onchange="e => field = e.Value?.ToString() ?? string.Empty"` pattern
 - Static assets served via `_content/` prefix when in a Razor Class Library
-- Calendar grid uses CSS `grid-template-columns: repeat(7, 1fr)` — see `.cal-grid` in `display.css`
 
 ### JS interop surface (`site.js`)
 | Function | Notes |
@@ -40,7 +39,7 @@ NuGet dependencies (all in Infrastructure): `Microsoft.EntityFrameworkCore.Sqlit
 | `getAvailableScreens` | Window Management API — returns `null` if unsupported, `[]` if denied |
 | `openDisplayOnScreen(index)` | opens popup on specific monitor |
 | `autoScale` | sets `--vs-scale/--vs-w/--vs-h` on `<html>` (1080 base height, min 1440 base width); CSS on `.viewport-scale` reads them, so re-created elements stay scaled |
-| `toggleFullscreen` / `initAutoFullscreen` | `requestFullscreen` with `.catch(() => {})` |
+| `enterFullscreen` / `initAutoFullscreen` | `requestFullscreen` with `.catch(() => {})`. Double-click enters. A global `contextmenu` listener shows an "Exit" button while fullscreen |
 | `checkResolution` | shows overlay if < 1280×720 |
 
 ---

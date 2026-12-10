@@ -1,5 +1,11 @@
 <Solution>
-  <Project Path="PrayerDisplay.Domain/PrayerDisplay.Domain.csproj" />
-  <Project Path="PrayerDisplay.Infrastructure/PrayerDisplay.Infrastructure.csproj" />
-  <Project Path="PrayerDisplay.Web/PrayerDisplay.Web.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/PrayerDisplay.Domain/PrayerDisplay.Domain.csproj" />
+    <Project Path="src/PrayerDisplay.Application/PrayerDisplay.Application.csproj" />
+    <Project Path="src/PrayerDisplay.Infrastructure/PrayerDisplay.Infrastructure.csproj" />
+    <Project Path="src/PrayerDisplay.Web/PrayerDisplay.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PrayerDisplay.Tests/PrayerDisplay.Tests.csproj" />
+  </Folder>
 </Solution>

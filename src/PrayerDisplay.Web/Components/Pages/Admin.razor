@@ -1,0 +1,920 @@
+@page "/admin/schedule"
+@rendermode InteractiveServer
+
+<div class="admin-page">
+@if (!_unlocked)
+{
+    <div class="container-fluid py-5" style="max-width: 420px;" dir="@(_isArabic ? "rtl" : "ltr")">
+        <h2 class="mb-4 text-center">@(_isArabic ? "لوحة الإدارة" : "Admin Panel")</h2>
+        <form class="card bg-dark border-secondary" @onsubmit="UnlockAsync">
+            <div class="card-body">
+                <label class="form-label text-muted small" for="adminPassword">@(_isArabic ? "كلمة المرور" : "Password")</label>
+                <input id="adminPassword" type="password" class="form-control bg-black text-light border-secondary mb-3"
+                       autocomplete="current-password"
+                       @bind="_password" @bind:event="oninput" />
+                @if (_passwordError)
+                {
+                    <div class="text-danger small mb-3">@(_isArabic ? "كلمة المرور غير صحيحة." : "Wrong password. Try again.")</div>
+                }
+                <button type="submit" class="btn btn-success w-100" disabled="@_checkingPassword">
+                    @(_isArabic ? "دخول" : "Unlock")
+                </button>
+            </div>
+        </form>
+        <div class="text-center mt-3">
+            <a href="/" class="text-muted small">@(_isArabic ? "العودة إلى العرض" : "Back to display")</a>
+        </div>
+    </div>
+}
+else
+{
+<div class="container-fluid py-4" style="max-width: 1400px;" dir="@(_isArabic ? "rtl" : "ltr")" @ondblclick="EnterFullscreen">
+
+    <!-- HEADER ROW -->
+    <div class="d-flex align-items-center mb-4 gap-3">
+        <a href="/" class="btn btn-sm" style="background-color: #2f6b42; border-color: #245638; color: #fff; font-weight: 600;">
+            @(_isArabic ? "العرض ←" : "← Back to Display")
+        </a>
+        <h2 class="mb-0 text-warning">@(_isArabic ? "لوحة الإدارة" : "Admin Panel")</h2>
+    </div>
+
+    <!-- NAV TABS -->
+    <ul class="nav nav-tabs border-secondary mb-0">
+        <li class="nav-item">
+            <button class="nav-link @(_activeTab == "schedule" ? "active" : "text-secondary")"
+                    @onclick='() => _activeTab = "schedule"'>
+                @(_isArabic ? "الجدول" : "Schedule")
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link @(_activeTab == "settings" ? "active" : "text-secondary")"
+                    @onclick='() => _activeTab = "settings"'>
+                @(_isArabic ? "الإعدادات" : "Settings")
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link @(_activeTab == "reminders" ? "active" : "text-secondary")"
+                    @onclick='() => _activeTab = "reminders"'>
+                @(_isArabic ? "التذكيرات" : "Reminders")
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link @(_activeTab == "rawatib" ? "active" : "text-secondary")"
+                    @onclick='() => _activeTab = "rawatib"'>
+                @(_isArabic ? "الرواتب" : "Rawatib")
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content border border-secondary border-top-0 rounded-bottom bg-dark p-3 p-md-4">
+
+        <!-- ===== TAB: SCHEDULE ===== -->
+        <div class="tab-pane @(_activeTab == "schedule" ? "show active" : "")">
+
+            <!-- CURRENT STATUS -->
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body">
+                    <h5 class="card-title text-secondary">@(_isArabic ? "الجدول المحمّل" : "Currently Loaded")</h5>
+                    @if (_hasData)
+                    {
+                        <p class="mb-0 text-success">
+                            <strong>@_scheduleCount @(_isArabic ? "يوم" : "days")</strong>
+                            @(_isArabic ? "محمّل —" : "loaded —")
+                            @_firstDate?.ToString("yyyy-MM-dd") @(_isArabic ? "إلى" : "to") @_lastDate?.ToString("yyyy-MM-dd")
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="mb-0 text-muted">@(_isArabic ? "لم يتم استيراد ملف. يُستخدم الجدول الافتراضي." : "No CSV imported. Using built-in dummy schedule.")</p>
+                    }
+                </div>
+            </div>
+
+            <!-- SCHEDULE LIST: add / edit in place / delete -->
+            @{ var listToday = DateOnly.FromDateTime(DateTime.Today); }
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                        <h5 class="card-title text-secondary mb-0">@(_isArabic ? "أيام الجدول" : "Schedule Days")</h5>
+                        <div class="d-flex align-items-center flex-wrap gap-3">
+                            <div>
+                                @foreach (var (view, id, ar, en) in new[] { (ListPeriod.Day, "viewDay", "يومي", "Daily"), (ListPeriod.Week, "viewWeek", "أسبوعي", "Weekly"), (ListPeriod.Month, "viewMonth", "شهري", "Monthly") })
+                                {
+                                    var v = view;
+                                    <div class="form-check form-check-inline mb-0">
+                                        <input class="form-check-input" type="radio" name="listView" id="@id"
+                                               checked="@(_period == v)" @onchange="() => SetView(v)" />
+                                        <label class="form-check-label text-light small" for="@id">@(_isArabic ? ar : en)</label>
+                                    </div>
+                                }
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <button class="btn btn-outline-secondary btn-sm px-3" @onclick="() => MovePeriod(-1)">@(_isArabic ? "›" : "‹")</button>
+                                <span class="text-light small text-nowrap" dir="ltr">@(_period == ListPeriod.Day ? _periodStart.ToString("yyyy-MM-dd") : $"{_periodStart:yyyy-MM-dd} → {PeriodEnd.AddDays(-1):yyyy-MM-dd}")</span>
+                                <button class="btn btn-outline-secondary btn-sm px-3" @onclick="() => MovePeriod(1)">@(_isArabic ? "‹" : "›")</button>
+                                <button class="btn btn-outline-warning btn-sm" @onclick="GoToToday">@(_isArabic ? "اليوم" : "Today")</button>
+                            </div>
+                            <button class="btn btn-outline-info btn-sm"
+                                    title="@(_isArabic ? "ينسخ الأيام المعروضة إلى الفترة التالية. الأيام الموجودة هناك لا تُستبدل." : "Copies the shown days to the next period. Days already there are kept.")"
+                                    @onclick="DuplicatePeriodAsync">@DuplicatePeriodLabel</button>
+                            <button class="btn btn-sm @(_showImport ? "btn-warning" : "btn-outline-warning")" @onclick="() => _showImport = !_showImport">
+                                @(_isArabic ? "استيراد CSV" : "Import CSV")
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (_showImport)
+                    {
+                        <!-- CSV IMPORT (replaces the whole schedule) -->
+                        <div class="border border-warning rounded p-3 mb-3">
+                            <p class="text-muted small mb-2">
+                                @(_isArabic ? "الصق ملف CSV أدناه (أو حمّل ملفاً). الترويسة المطلوبة:" : "Paste your CSV below (or load a file). Required header:")
+                            </p>
+                            <code class="d-block bg-black text-warning p-2 rounded mb-3 small" dir="ltr">
+                                @(_isArabic
+                                    ? "التاريخ,الفجر,الظهر,العصر,المغرب,العشاء,الإمساك,الشروق"
+                                    : "Date,Fajr,Dhuhr,Asr,Maghrib,Isha,Imsak,Sunrise")
+                            </code>
+                            <p class="text-muted small mb-3">
+                                @if (_isArabic)
+                                {
+                                    <span>
+                                        التواريخ: <code>yyyy-MM-dd</code> &nbsp;|&nbsp;
+                                        الأوقات: <code>HH:mm</code> (24 ساعة) &nbsp;|&nbsp;
+                                        الفاصل: فاصلة أو فاصلة منقوطة &nbsp;|&nbsp;
+                                        Excel UTF-8 BOM مقبول.
+                                        <br />صلاة الجمعة: أدخل وقت صلاة الجمعة في عمود الظهر — الجدول هو المرجع.
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span>
+                                        Dates: <code>yyyy-MM-dd</code> &nbsp;|&nbsp; Times: <code>HH:mm</code> (24 h) &nbsp;|&nbsp;
+                                        Separator: comma or semicolon &nbsp;|&nbsp; Excel UTF-8 BOM accepted.
+                                        <br/>Friday Dhuhr: put the actual Jumu'ah time in the CSV — the schedule is the truth.
+                                    </span>
+                                }
+                            </p>
+
+                            <div class="d-flex align-items-center gap-2 mb-3">
+                                <label class="btn btn-outline-warning btn-sm mb-0" for="csvFileInput">
+                                    @(_isArabic ? "اختر ملفاً" : "Choose File")
+                                </label>
+                                <span class="text-warning small">
+                                    @(_selectedFileName ?? (_isArabic ? "لم يتم اختيار ملف" : "No file chosen"))
+                                </span>
+                                <InputFile id="csvFileInput" OnChange="OnFileSelected" accept=".csv,.txt" style="display:none" />
+                            </div>
+
+                            <textarea class="form-control bg-black text-light border-secondary font-monospace mb-3"
+                                      rows="10"
+                                      placeholder="@(_isArabic ? "الصق ملف CSV هنا…" : "Paste CSV here…")"
+                                      @bind="_csvText"
+                                      @bind:event="oninput"
+                                      spellcheck="false"
+                                      dir="ltr"></textarea>
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-outline-warning" @onclick="Validate" disabled="@string.IsNullOrWhiteSpace(_csvText)">
+                                    @(_isArabic ? "التحقق" : "Validate")
+                                </button>
+                                @if (_parseResult?.IsValid == true)
+                                {
+                                    <button class="btn btn-success" @onclick="Import">
+                                        @(_isArabic
+                                            ? $"استيراد {_parseResult.Entries.Count} يوم ←"
+                                            : $"Import {_parseResult.Entries.Count} days →")
+                                    </button>
+                                }
+                            </div>
+                    <!-- Validation result -->
+                    @if (_parseResult is not null)
+                    {
+                        @if (_parseResult.IsValid)
+                        {
+                            <div class="alert alert-success">
+                                <strong>✓ @(_isArabic ? $"صالح — {_parseResult.Entries.Count} سطر تم تحليله." : $"Valid — {_parseResult.Entries.Count} rows parsed.")</strong>
+                                @(_isArabic ? "اضغط «استيراد» للتفعيل." : "Click \"Import\" to activate.")
+                            </div>
+
+                            <div class="card bg-dark border-secondary">
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-dark table-sm table-hover mb-0">
+                                            <thead class="table-secondary">
+                                                <tr>
+                                                    <th>@(_isArabic ? "التاريخ"  : "Date")</th>
+                                                    <th>@(_isArabic ? "اليوم"    : "Day")</th>
+                                                    <th>@(_isArabic ? "الفجر"    : "Fajr")</th>
+                                                    <th>@(_isArabic ? "الظهر"    : "Dhuhr")</th>
+                                                    <th>@(_isArabic ? "العصر"    : "Asr")</th>
+                                                    <th>@(_isArabic ? "المغرب"   : "Maghrib")</th>
+                                                    <th>@(_isArabic ? "العشاء"   : "Isha")</th>
+                                                    <th>@(_isArabic ? "الإمساك"  : "Imsak")</th>
+                                                    <th>@(_isArabic ? "الشروق"   : "Sunrise")</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var entry in _parseResult.Entries.OrderBy(e => e.Date))
+                                                {
+                                                    var isFriday = entry.Date.DayOfWeek == DayOfWeek.Friday;
+                                                    <tr class="@(isFriday ? "table-warning" : "")">
+                                                        <td>@entry.Date.ToString("yyyy-MM-dd")</td>
+                                                        <td>@(isFriday ? (_isArabic ? "الجمعة" : "Jumu'ah") : GetDayName(entry.Date.DayOfWeek))</td>
+                                                        <td>@entry.Prayers.First(p => p.PrayerName == PrayerName.Fajr).Adhan.ToString("HH:mm")</td>
+                                                        <td>@entry.Prayers.First(p => p.PrayerName == PrayerName.Dhuhr).Adhan.ToString("HH:mm")</td>
+                                                        <td>@entry.Prayers.First(p => p.PrayerName == PrayerName.Asr).Adhan.ToString("HH:mm")</td>
+                                                        <td>@entry.Prayers.First(p => p.PrayerName == PrayerName.Maghrib).Adhan.ToString("HH:mm")</td>
+                                                        <td>@entry.Prayers.First(p => p.PrayerName == PrayerName.Isha).Adhan.ToString("HH:mm")</td>
+                                                        <td class="text-muted">@(entry.Specials.FirstOrDefault(s => s.Type == SpecialTime.Imsak)?.Time.ToString("HH:mm") ?? "—")</td>
+                                                        <td class="text-muted">@(entry.Specials.FirstOrDefault(s => s.Type == SpecialTime.Sunrise)?.Time.ToString("HH:mm") ?? "—")</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-danger">
+                                <strong>✗ @(_isArabic ? $"{_parseResult.Errors.Count} خطأ في التحقق:" : $"{_parseResult.Errors.Count} validation error(s):")</strong>
+                                <ul class="mt-2 mb-0">
+                                    @foreach (var err in _parseResult.Errors)
+                                    {
+                                        <li>@err</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    }
+
+                        </div>
+                    }
+
+                    @if (_dayError is not null)
+                    {
+                        <div class="alert alert-danger py-2 small">@_dayError</div>
+                    }
+                    @if (_manualSavedMessage is not null)
+                    {
+                        <div class="alert alert-success py-2 small">@_manualSavedMessage</div>
+                    }
+
+                    <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
+                        <table class="table table-dark table-sm table-hover align-middle mb-0">
+                            <thead class="table-secondary sticky-top">
+                                <tr>
+                                    <th>@(_isArabic ? "التاريخ"  : "Date")</th>
+                                    <th>@(_isArabic ? "اليوم"    : "Day")</th>
+                                    <th>@(_isArabic ? "الفجر"    : "Fajr")</th>
+                                    <th>@(_isArabic ? "الظهر"    : "Dhuhr")</th>
+                                    <th>@(_isArabic ? "العصر"    : "Asr")</th>
+                                    <th>@(_isArabic ? "المغرب"   : "Maghrib")</th>
+                                    <th>@(_isArabic ? "العشاء"   : "Isha")</th>
+                                    <th>@(_isArabic ? "الإمساك"  : "Imsak")</th>
+                                    <th>@(_isArabic ? "الشروق"   : "Sunrise")</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Always-visible new-day row, pre-filled from the last day -->
+                                <tr class="table-active border-bottom border-success">
+                                    <td>
+                                        <input type="date" class="form-control form-control-sm bg-black text-light border-success"
+                                               value="@_newDay.Date"
+                                               @onchange="e => _newDay.Date = e.Value?.ToString() ?? string.Empty" />
+                                    </td>
+                                    <td><span class="badge bg-success">@(_isArabic ? "يوم جديد" : "New day")</span></td>
+                                    @TimeCells(_newDay)
+                                    <td class="text-nowrap text-end">
+                                        <button class="btn btn-success btn-sm" @onclick="() => SaveDayAsync(_newDay, isNew: true)">
+                                            + @(_isArabic ? "إضافة" : "Add")
+                                        </button>
+                                    </td>
+                                </tr>
+                                @foreach (var day in VisibleDays)
+                                {
+                                    var d        = day;
+                                    var isFriday = d.Date.DayOfWeek == DayOfWeek.Friday;
+                                    var dayName  = isFriday ? (_isArabic ? "الجمعة" : "Jumu'ah") : GetDayName(d.Date.DayOfWeek);
+                                    @if (_editDay is { } edit && edit.Date == d.Date.ToString("yyyy-MM-dd"))
+                                    {
+                                        <tr class="table-active">
+                                            <td class="text-nowrap">@edit.Date</td>
+                                            <td>@dayName</td>
+                                            @TimeCells(edit)
+                                            <td class="text-nowrap text-end">
+                                                <button class="btn btn-success btn-sm" @onclick="() => SaveDayAsync(edit, isNew: false)">@(_isArabic ? "حفظ" : "Save")</button>
+                                                <button class="btn btn-outline-secondary btn-sm" @onclick="CancelDayEdit">@(_isArabic ? "إلغاء" : "Cancel")</button>
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        var isToday = d.Date == listToday;
+                                        <tr class="@(isToday ? "fw-bold" : isFriday ? "table-warning" : "") @(d.Date < listToday ? "opacity-50" : "")"
+                                            style="@(isToday ? "--bs-table-bg-type: rgba(200, 165, 106, .22);" : null)">
+                                            <td class="text-nowrap">@d.Date.ToString("yyyy-MM-dd")</td>
+                                            <td class="text-nowrap">
+                                                @dayName
+                                                @if (isToday)
+                                                {
+                                                    <span class="badge bg-warning text-dark ms-1">@(_isArabic ? "اليوم" : "Today")</span>
+                                                }
+                                            </td>
+                                            <td>@TimeOf(d, PrayerName.Fajr)</td>
+                                            <td>@TimeOf(d, PrayerName.Dhuhr)</td>
+                                            <td>@TimeOf(d, PrayerName.Asr)</td>
+                                            <td>@TimeOf(d, PrayerName.Maghrib)</td>
+                                            <td>@TimeOf(d, PrayerName.Isha)</td>
+                                            <td class="text-muted">@TimeOf(d, SpecialTime.Imsak)</td>
+                                            <td class="text-muted">@TimeOf(d, SpecialTime.Sunrise)</td>
+                                            <td class="text-nowrap text-end">
+                                                @if (_confirmDeleteDate == d.Date)
+                                                {
+                                                    <span class="small text-danger me-1">@(_isArabic ? "حذف؟" : "Delete?")</span>
+                                                    <button class="btn btn-danger btn-sm" @onclick="() => DeleteDayAsync(d.Date)">@(_isArabic ? "نعم" : "Yes")</button>
+                                                    <button class="btn btn-outline-secondary btn-sm" @onclick="() => _confirmDeleteDate = null">@(_isArabic ? "لا" : "No")</button>
+                                                }
+                                                else
+                                                {
+                                                    <button class="btn btn-outline-warning btn-sm" @onclick="() => BeginEditDay(d)">@(_isArabic ? "تعديل" : "Edit")</button>
+                                                    <button class="btn btn-outline-info btn-sm" title="@(_isArabic ? "انسخ أوقات هذا اليوم إلى صف اليوم الجديد" : "Copy this day's times into the new-day row")"
+                                                            @onclick="() => DuplicateDay(d)">@(_isArabic ? "تكرار" : "Duplicate")</button>
+                                                    <button class="btn btn-outline-danger btn-sm" @onclick="() => _confirmDeleteDate = d.Date">@(_isArabic ? "حذف" : "Delete")</button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                @if (!VisibleDays.Any())
+                                {
+                                    <tr>
+                                        <td colspan="10" class="text-muted text-center py-3">
+                                            @(_hasData
+                                                ? (_isArabic ? "لا توجد أيام في هذه الفترة." : "No days in this period.")
+                                                : (_isArabic ? "لا توجد أيام بعد. املأ الصف أعلاه أو استورد ملف CSV." : "No days yet. Fill in the row above or import a CSV."))
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            @if (_importedMessage is not null)
+            {
+                <div class="alert alert-success mt-3">@_importedMessage</div>
+            }
+
+            <!-- DANGER ZONE -->
+            <div class="card border-danger mt-4" style="background: #1a0000;">
+                <div class="card-body">
+                    <h5 class="card-title text-danger mb-1">
+                        @(_isArabic ? "منطقة الخطر" : "Danger Zone")
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        @(_isArabic
+                            ? "يحذف جميع بيانات الجدول من قاعدة البيانات نهائياً. لا يمكن التراجع عن هذه العملية."
+                            : "Permanently deletes all schedule data from the database. This action cannot be undone.")
+                    </p>
+                    <button class="btn btn-danger" @onclick="PurgeAllAsync">
+                        @(_isArabic ? "🗑 حذف جميع البيانات" : "🗑 Purge All Data")
+                    </button>
+                </div>
+            </div>
+
+        </div><!-- /tab-pane schedule -->
+
+
+        <!-- ===== TAB: SETTINGS ===== -->
+        <div class="tab-pane @(_activeTab == "settings" ? "show active" : "")">
+
+            <!-- DISPLAY SCREEN -->
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body">
+                    <h5 class="card-title text-secondary mb-1">
+                        @(_isArabic ? "شاشة العرض" : "Display Screen")
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        @(_isArabic
+                            ? "اختر الشاشة التي يُفتح عليها العرض الكامل. يتطلب Chrome أو Edge."
+                            : "Choose which monitor the full-screen display opens on. Requires Chrome or Edge.")
+                    </p>
+
+                    @if (!_screensDetected)
+                    {
+                        <button class="btn btn-outline-info btn-sm" @onclick="DetectScreensAsync">
+                            @(_isArabic ? "🖥 الكشف عن الشاشات" : "🖥 Detect Screens")
+                        </button>
+                    }
+                    else if (_screens is null)
+                    {
+                        <p class="text-warning small mb-2">
+                            @(_isArabic
+                                ? "المتصفح لا يدعم Window Management API. استخدم Chrome أو Edge."
+                                : "Browser does not support the Window Management API. Use Chrome or Edge.")
+                        </p>
+                        <button class="btn btn-outline-secondary btn-sm" @onclick="DetectScreensAsync">
+                            @(_isArabic ? "إعادة المحاولة" : "Retry")
+                        </button>
+                    }
+                    else if (_screens.Count == 0)
+                    {
+                        <p class="text-danger small mb-2">
+                            @(_isArabic
+                                ? "تم رفض الإذن. أعد تحديث الصفحة وامنح الإذن عند الطلب."
+                                : "Permission denied. Refresh the page and grant permission when prompted.")
+                        </p>
+                        <button class="btn btn-outline-secondary btn-sm" @onclick="DetectScreensAsync">
+                            @(_isArabic ? "إعادة المحاولة" : "Retry")
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="row g-2 mb-3">
+                            @foreach (var screen in _screens)
+                            {
+                                var s         = screen;
+                                var isDefault = s.Index == _preferredScreen;
+                                <div class="col-12 col-sm-6 col-lg-4">
+                                    <div class="card h-100 border-@(isDefault ? "warning" : "secondary") bg-black">
+                                        <div class="card-body p-3">
+                                            <div class="d-flex align-items-start justify-content-between mb-1">
+                                                <span class="text-light fw-semibold small">@s.Label</span>
+                                                <div class="d-flex gap-1">
+                                                    @if (s.IsPrimary)
+                                                    {
+                                                        <span class="badge bg-secondary">@(_isArabic ? "رئيسية" : "Primary")</span>
+                                                    }
+                                                    @if (isDefault)
+                                                    {
+                                                        <span class="badge bg-warning text-dark">@(_isArabic ? "افتراضي" : "Default")</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                            <div class="text-muted small mb-3">@s.Width × @s.Height</div>
+                                            <div class="d-flex gap-2">
+                                                @if (!isDefault)
+                                                {
+                                                    <button class="btn btn-outline-warning btn-sm"
+                                                            @onclick="async () => await SetPreferredScreenAsync(s.Index)">
+                                                        @(_isArabic ? "تعيين افتراضي" : "Set Default")
+                                                    </button>
+                                                }
+                                                <button class="btn btn-outline-success btn-sm"
+                                                        @onclick="async () => await OpenDisplayOnScreen(s.Index)">
+                                                    @(_isArabic ? "فتح العرض" : "Open Display")
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <button class="btn btn-outline-secondary btn-sm" @onclick="DetectScreensAsync">
+                            @(_isArabic ? "تحديث قائمة الشاشات" : "Refresh Screens")
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- ADHAN DURATION -->
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body">
+                    <h5 class="card-title text-secondary mb-1">
+                        @(_isArabic ? "مدة الأذان" : "Adhan Duration")
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        @(_isArabic
+                            ? "عدد الدقائق التي يُعتبر فيها الأذان يُرفع (١–١٥). بعد هذه المدة يبدأ العد التنازلي للإقامة."
+                            : "Minutes the adhan is considered to be ringing (1–15). After this window, the iqama countdown begins.")
+                    </p>
+                    <div class="d-flex align-items-center gap-3">
+                        <button class="btn btn-outline-secondary btn-sm px-3"
+                                @onclick="async () => await AdjustAdhanDurationAsync(-1)"
+                                disabled="@(_adhanDuration <= 1)">−</button>
+                        <span class="text-warning fw-bold fs-5" style="min-width: 3.5rem; text-align: center;">
+                            @_adhanDuration
+                        </span>
+                        <button class="btn btn-outline-secondary btn-sm px-3"
+                                @onclick="async () => await AdjustAdhanDurationAsync(+1)"
+                                disabled="@(_adhanDuration >= 15)">+</button>
+                        <span class="text-muted small">@(_isArabic ? "دقيقة" : "min")</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NIGHT SLEEP -->
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-start justify-content-between mb-1 gap-3">
+                        <h5 class="card-title text-secondary mb-0">
+                            @(_isArabic ? "وضع النوم الليلي" : "Night sleep")
+                        </h5>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="sleepEnabled"
+                                   checked="@_sleep.Enabled" @onchange="ToggleSleepAsync" />
+                            <label class="form-check-label small" for="sleepEnabled">
+                                @(_sleep.Enabled ? (_isArabic ? "مفعّل" : "On") : (_isArabic ? "معطّل" : "Off"))
+                            </label>
+                        </div>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        @(_isArabic
+                            ? "تُطفأ الشاشة بعد صلاة العشاء وتعود قبل أذان الفجر لتوفير الطاقة. يتبع الأوقات اليومية تلقائياً."
+                            : "The screen goes black after Isha and comes back before the Fajr adhan to save energy. Follows the daily times automatically.")
+                    </p>
+
+                    <div class="d-flex flex-column gap-2 @(_sleep.Enabled ? "" : "opacity-50")">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="text-light" style="min-width: 12rem;">@(_isArabic ? "بعد إقامة العشاء" : "After Isha iqama")</span>
+                            <button class="btn btn-outline-secondary btn-sm px-3"
+                                    @onclick="() => AdjustSleepAsync(-5, 0)"
+                                    disabled="@(!_sleep.Enabled || _sleep.AfterIshaMinutes <= SleepSettings.MinAfterIsha)">−</button>
+                            <span class="text-warning fw-bold" style="min-width: 3rem; text-align: center;">@_sleep.AfterIshaMinutes</span>
+                            <button class="btn btn-outline-secondary btn-sm px-3"
+                                    @onclick="() => AdjustSleepAsync(+5, 0)"
+                                    disabled="@(!_sleep.Enabled || _sleep.AfterIshaMinutes >= SleepSettings.MaxAfterIsha)">+</button>
+                            <span class="text-muted small">@(_isArabic ? "دقيقة" : "min")</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="text-light" style="min-width: 12rem;">@(_isArabic ? "قبل أذان الفجر" : "Before Fajr adhan")</span>
+                            <button class="btn btn-outline-secondary btn-sm px-3"
+                                    @onclick="() => AdjustSleepAsync(0, -5)"
+                                    disabled="@(!_sleep.Enabled || _sleep.BeforeFajrMinutes <= SleepSettings.MinBeforeFajr)">−</button>
+                            <span class="text-warning fw-bold" style="min-width: 3rem; text-align: center;">@_sleep.BeforeFajrMinutes</span>
+                            <button class="btn btn-outline-secondary btn-sm px-3"
+                                    @onclick="() => AdjustSleepAsync(0, +5)"
+                                    disabled="@(!_sleep.Enabled || _sleep.BeforeFajrMinutes >= SleepSettings.MaxBeforeFajr)">+</button>
+                            <span class="text-muted small">@(_isArabic ? "دقيقة" : "min")</span>
+                        </div>
+                    </div>
+
+                    @if (_sleep.Enabled && Env.IsDevelopment())
+                    {
+                        <p class="small mb-0 mt-3 text-warning">
+                            @(_isArabic
+                                ? "وضع التطوير: لا تُطفأ الشاشة. يعمل وضع النوم في نسخة التشغيل فقط."
+                                : "Development mode: the screen never sleeps here. Sleep runs in the deployed app only.")
+                        </p>
+                    }
+                    @if (_sleep.Enabled)
+                    {
+                        <p class="small mb-0 mt-3 @(_sleepWindow is null ? "text-warning" : "text-success")">
+                            @if (_sleepWindow is { } w)
+                            {
+                                @(_isArabic
+                                    ? $"الليلة: من {w.Start:HH:mm} إلى {w.End:HH:mm}"
+                                    : $"Tonight: {w.Start:HH:mm} to {w.End:HH:mm}")
+                            }
+                            else
+                            {
+                                @(_isArabic
+                                    ? "الليلة قصيرة جداً — تبقى الشاشة مضاءة."
+                                    : "Tonight is too short — the screen stays on.")
+                            }
+                        </p>
+                    }
+                </div>
+            </div>
+
+            <!-- HIJRI OFFSET -->
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body">
+                    <h5 class="card-title text-secondary mb-1">
+                        @(_isArabic ? "تعديل التقويم الهجري" : "Hijri Calendar Offset")
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        @(_isArabic
+                            ? "عدّل رقم الأيام (−٢..+٢) لمطابقة إعلان رؤية الهلال المحلي."
+                            : "Shift the displayed Hijri date −2..+2 days to match local moon sighting announcements.")
+                    </p>
+                    <div class="d-flex align-items-center gap-3">
+                        <button class="btn btn-outline-secondary btn-sm px-3"
+                                @onclick="() => AdjustHijri(-1)"
+                                disabled="@(_hijriOffset <= -2)">−</button>
+                        <span class="text-warning fw-bold fs-5" style="min-width: 3.5rem; text-align: center;">
+                            @(_hijriOffset == 0
+                                ? (_isArabic ? "هـ / 0" : "0")
+                                : (_hijriOffset > 0 ? $"+{_hijriOffset}" : $"{_hijriOffset}"))
+                        </span>
+                        <button class="btn btn-outline-secondary btn-sm px-3"
+                                @onclick="() => AdjustHijri(+1)"
+                                disabled="@(_hijriOffset >= 2)">+</button>
+                        <span class="text-muted small">
+                            @(_isArabic ? "(يطبّق عند تحديث شاشة العرض)" : "(takes effect on next display refresh)")
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IQAMA OFFSETS -->
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body">
+                    <h5 class="card-title text-secondary mb-1">
+                        @(_isArabic ? "أوقات الإقامة" : "Iqama Offsets")
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        @(_isArabic
+                            ? "عدد الدقائق بين الأذان والإقامة لكل صلاة (١–٦٠). يُطبَّق فوراً على شاشة العرض."
+                            : "Minutes between Adhan and Iqama per prayer (1–60). Applied immediately to the live display.")
+                    </p>
+
+                    <div class="row g-3">
+                        @foreach (var setting in _iqamaSettings)
+                        {
+                            var p    = setting.Prayer;
+                            var mins = setting.OffsetMinutes;
+                            <div class="col-12 col-sm-6 col-lg-4">
+                                <div class="d-flex align-items-center gap-2 p-2 rounded border border-secondary">
+                                    <span class="text-light fw-semibold" style="min-width: 80px;">@GetPrayerLabel(p)</span>
+                                    <button class="btn btn-outline-secondary btn-sm"
+                                            @onclick="async () => await AdjustIqamaAsync(p, -1)"
+                                            disabled="@(mins <= 1)">−</button>
+                                    <span class="text-warning fw-bold" style="min-width: 2rem; text-align: center;">@mins</span>
+                                    <button class="btn btn-outline-secondary btn-sm"
+                                            @onclick="async () => await AdjustIqamaAsync(p, +1)"
+                                            disabled="@(mins >= 60)">+</button>
+                                    <span class="text-muted small">@(_isArabic ? "د" : "min")</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    @if (_settingsSavedMessage is not null)
+                    {
+                        <div class="alert alert-success mt-3 mb-0 py-2">@_settingsSavedMessage</div>
+                    }
+                </div>
+            </div>
+
+        </div><!-- /tab-pane settings -->
+
+
+        <!-- ===== TAB: REMINDERS ===== -->
+        <div class="tab-pane @(_activeTab == "reminders" ? "show active" : "")">
+
+            @foreach (var cat in new[] { ReminderCategory.BeforeAdhan, ReminderCategory.AdhanToIqama, ReminderCategory.AfterPrayer })
+            {
+                var reminders = RemindersFor(cat).ToList();
+                var catVal    = cat;
+                <div class="card bg-dark border-secondary mb-4">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h5 class="card-title text-secondary mb-0">@GetCategoryLabel(catVal)</h5>
+                            <span class="badge bg-secondary">@reminders.Count / @MaxPerCategory</span>
+                        </div>
+
+                        @if (reminders.Count == 0)
+                        {
+                            <p class="text-muted small mb-3">@(_isArabic ? "لا توجد تذكيرات بعد." : "No reminders yet.")</p>
+                        }
+                        else
+                        {
+                            <ul class="list-group list-group-flush mb-3">
+                                @foreach (var r in reminders)
+                                {
+                                    var rem = r;
+                                    <li class="list-group-item bg-dark border-secondary d-flex align-items-center gap-2 py-2">
+                                        <button class="btn btn-sm @(rem.IsEnabled ? "btn-outline-success" : "btn-outline-secondary")"
+                                                style="min-width: 70px;"
+                                                @onclick="async () => await ToggleReminderAsync(rem)">
+                                            @(rem.IsEnabled
+                                                ? (_isArabic ? "مفعّل" : "On")
+                                                : (_isArabic ? "معطّل" : "Off"))
+                                        </button>
+                                        <div class="flex-grow-1 @(rem.IsEnabled ? "text-light" : "text-muted")" style="font-size:.9rem;">
+                                            <div>@(_isArabic ? rem.TextAr : rem.TextEn)</div>
+                                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                                <span class="badge bg-secondary">@GetKindLabel(rem.Kind)</span>
+                                                @if (rem.Days != ReminderDays.Every)
+                                                {
+                                                    <span class="badge bg-warning">@GetDaysLabel(rem.Days)</span>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(rem.Source))
+                                                {
+                                                    <span class="text-warning small" dir="rtl">@rem.Source</span>
+                                                }
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                                @onclick="() => BeginEdit(rem)">@(_isArabic ? "تعديل" : "Edit")</button>
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                @onclick="async () => await DeleteReminderAsync(rem.Id)">✕</button>
+                                    </li>
+                                }
+                            </ul>
+                        }
+
+                        @if (_addingCategory == catVal)
+                        {
+                            <div class="reminder-editor mb-2">
+                                <div class="d-flex flex-column gap-2">
+                                    <label class="form-label text-muted small mb-0">@(_isArabic ? "النوع" : "Type")</label>
+                                    <select class="form-select bg-black text-light border-secondary" @bind="_newReminderKind">
+                                        @foreach (var kind in Enum.GetValues<ReminderKind>())
+                                        {
+                                            <option value="@kind">@GetKindLabel(kind)</option>
+                                        }
+                                    </select>
+
+                                    <input class="form-control bg-black text-light border-secondary"
+                                           placeholder="@(_isArabic ? "النص بالعربية" : "Arabic text")"
+                                           dir="rtl"
+                                           @bind="_newReminderAr" @bind:event="oninput" />
+                                    <div class="char-count @(_newReminderAr.Length > SoftCharLimit ? "over" : "")">
+                                        @_newReminderAr.Length / @SoftCharLimit
+                                    </div>
+
+                                    <input class="form-control bg-black text-light border-secondary"
+                                           placeholder="@(_isArabic ? "النص بالإنجليزية" : "English text")"
+                                           dir="ltr"
+                                           @bind="_newReminderEn" @bind:event="oninput" />
+                                    <div class="char-count @(_newReminderEn.Length > SoftCharLimit ? "over" : "")">
+                                        @_newReminderEn.Length / @SoftCharLimit
+                                    </div>
+
+                                    <input class="form-control bg-black text-light border-secondary"
+                                           placeholder="@(_isArabic ? "المصدر (مثال: البقرة: ١٨٦، رواه مسلم)" : "Source (e.g. البقرة: ١٨٦, رواه مسلم)")"
+                                           dir="rtl"
+                                           @bind="_newReminderSource" @bind:event="oninput" />
+
+                                    @if (_newReminderKind == ReminderKind.Notice)
+                                    {
+                                        <select class="form-select bg-black text-light border-secondary"
+                                                @bind="_newReminderIcon">
+                                            <option value="">@(_isArabic ? "بدون أيقونة" : "No icon")</option>
+                                            @foreach (var (name, label) in AvailableIcons)
+                                            {
+                                                <option value="@name">@label</option>
+                                            }
+                                        </select>
+                                    }
+
+                                    <div>
+                                        <div class="form-label text-muted small mb-1">
+                                            @(_isArabic ? "أيام العرض — اتركها فارغة للعرض كل يوم" : "Show on — leave all unchecked for every day")
+                                        </div>
+                                        @foreach (var day in SelectableDays)
+                                        {
+                                            var d = day;
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="day-@catVal-@d"
+                                                       checked="@_newReminderDays.HasFlag(d)"
+                                                       @onchange="() => _newReminderDays ^= d" />
+                                                <label class="form-check-label small" for="day-@catVal-@d">@GetDaysLabel(d)</label>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-success btn-sm" @onclick="SaveReminderAsync"
+                                                disabled="@(string.IsNullOrWhiteSpace(_newReminderAr) && string.IsNullOrWhiteSpace(_newReminderEn))">
+                                            @(_isArabic ? "حفظ" : "Save")
+                                        </button>
+                                        <button class="btn btn-outline-secondary btn-sm" @onclick="CancelAdd">
+                                            @(_isArabic ? "إلغاء" : "Cancel")
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="form-label text-muted small mb-1">
+                                        @(_isArabic ? "معاينة كما تظهر على الشاشة" : "Preview as shown on the display")
+                                    </div>
+                                    <div class="info-card reminder-card reminder-preview">
+                                        <div class="card-label">@(_isArabic ? "تذكيرات" : "Reminders")</div>
+                                        <div class="reminder-content">
+                                            <ReminderView Reminder="@DraftReminder" IsArabic="@_isArabic" />
+                                        </div>
+                                    </div>
+                                    <div class="text-muted small mt-1">
+                                        @(_isArabic
+                                            ? $"يُعرض لمدة {DraftSeconds} ثانية"
+                                            : $"Shown for {DraftSeconds} seconds")
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        else if (reminders.Count < MaxPerCategory)
+                        {
+                            <button class="btn btn-outline-warning btn-sm" @onclick="() => BeginAdd(catVal)">
+                                + @(_isArabic ? "إضافة تذكير" : "Add Reminder")
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">@(_isArabic ? "الحد الأقصى ١٥ تذكيراً لكل فئة." : "Maximum 15 reminders per category reached.")</span>
+                        }
+                    </div>
+                </div>
+            }
+
+        </div><!-- /tab-pane reminders -->
+
+
+        <!-- ===== TAB: RAWATIB ===== -->
+        <div class="tab-pane @(_activeTab == "rawatib" ? "show active" : "")">
+
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-body">
+                    <h5 class="card-title text-secondary mb-1">
+                        @(_isArabic ? "سنة الرواتب" : "Rawatib Sunnah")
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        @(_isArabic
+                            ? "عدد ركعات السنة القبلية والبعدية لكل صلاة. الوحدة ركعتان (٠ / ٢ / ٤). تُعرض على شاشة العرض أثناء الإقامة."
+                            : "Before and after-prayer Sunnah rakat per prayer. Unit = 2 rakat (0 / 2 / 4). Shown on the display during iqama countdown.")
+                    </p>
+
+                    <div class="table-responsive">
+                        <table class="table table-dark table-sm align-middle mb-0">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th>@(_isArabic ? "الصلاة" : "Prayer")</th>
+                                    <th class="text-center">@(_isArabic ? "سنة قبلية" : "Before Sunnah")</th>
+                                    <th class="text-center">@(_isArabic ? "سنة بعدية" : "After Sunnah")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var setting in _rawatibSettings)
+                                {
+                                    var p      = setting.Prayer;
+                                    var before = setting.BeforeRakat;
+                                    var after  = setting.AfterRakat;
+                                    <tr>
+                                        <td class="text-light fw-semibold">@GetPrayerLabel(p)</td>
+                                        <td>
+                                            <div class="d-flex align-items-center justify-content-center gap-2">
+                                                <button class="btn btn-outline-secondary btn-sm"
+                                                        @onclick="async () => await AdjustRawatibAsync(p, true, -1)"
+                                                        disabled="@(before <= 0)">−</button>
+                                                <span class="text-warning fw-bold" style="min-width:5rem;text-align:center;">
+                                                    @FormatRakat(before)
+                                                </span>
+                                                <button class="btn btn-outline-secondary btn-sm"
+                                                        @onclick="async () => await AdjustRawatibAsync(p, true, +1)"
+                                                        disabled="@(before >= 4)">+</button>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center justify-content-center gap-2">
+                                                <button class="btn btn-outline-secondary btn-sm"
+                                                        @onclick="async () => await AdjustRawatibAsync(p, false, -1)"
+                                                        disabled="@(after <= 0)">−</button>
+                                                <span class="text-warning fw-bold" style="min-width:5rem;text-align:center;">
+                                                    @FormatRakat(after)
+                                                </span>
+                                                <button class="btn btn-outline-secondary btn-sm"
+                                                        @onclick="async () => await AdjustRawatibAsync(p, false, +1)"
+                                                        disabled="@(after >= 4)">+</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (_settingsSavedMessage is not null)
+                    {
+                        <div class="alert alert-success mt-3 mb-0 py-2">@_settingsSavedMessage</div>
+                    }
+                </div>
+            </div>
+
+        </div><!-- /tab-pane rawatib -->
+
+    </div><!-- /tab-content -->
+
+</div>
+}
+</div>
+
+@code {
+    // Time inputs shared by the new-day row and the row being edited.
+    private RenderFragment TimeCell(string value, Action<string> set) =>
+        @<td>
+            <input type="time" class="form-control form-control-sm bg-black text-light border-secondary" style="min-width: 6rem;"
+                   value="@value" @onchange="e => set(ToHourMinute(e.Value?.ToString()))" />
+        </td>;
+
+    // Blazor reports a picked time as "HH:mm:ss"; the schedule rules use "HH:mm".
+    private static string ToHourMinute(string? raw) =>
+        TimeOnly.TryParse(raw, out var t) ? t.ToString("HH:mm") : raw ?? string.Empty;
+
+    private RenderFragment TimeCells(DayDraft d) =>
+        @<text>
+            @TimeCell(d.Fajr,    v => d.Fajr    = v)
+            @TimeCell(d.Dhuhr,   v => d.Dhuhr   = v)
+            @TimeCell(d.Asr,     v => d.Asr     = v)
+            @TimeCell(d.Maghrib, v => d.Maghrib = v)
+            @TimeCell(d.Isha,    v => d.Isha    = v)
+            @TimeCell(d.Imsak,   v => d.Imsak   = v)
+            @TimeCell(d.Sunrise, v => d.Sunrise = v)
+        </text>;
+}

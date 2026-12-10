@@ -1,0 +1,170 @@
+@page "/"
+@rendermode InteractiveServer
+
+<!-- RESOLUTION GUARD -->
+<div id="resolution-warning">
+    <div class="res-warning-icon">⚠</div>
+    <div class="res-warning-title">Screen Resolution Too Low</div>
+    <div class="res-warning-body">
+        <div>Detected: <span class="res-current">—</span></div>
+        <div>Minimum required: <strong>1280 × 720</strong></div>
+        <div class="res-warning-min">Please connect a display with a higher resolution.</div>
+    </div>
+    <div class="res-warning-tiers">
+        <div class="res-tier">720p — 1280×720</div>
+        <div class="res-tier recommended">1080p — 1920×1080 ★</div>
+        <div class="res-tier">1440p — 2560×1440</div>
+        <div class="res-tier">Ultrawide — 3440×1440</div>
+        <div class="res-tier">4K — 3840×2160</div>
+    </div>
+</div>
+
+@if (_state is null)
+{
+    <div class="loading">
+        <div class="loading-inner">جاري التحميل…</div>
+    </div>
+}
+else
+{
+    var phase = CurrentPhase;
+    <div class="screen @(IsFridayTheme ? "friday-theme" : "")" data-phase="@phase" @ondblclick="EnterFullscreen" dir="@Dir">
+
+    @if (phase == DisplayPhase.IqamaAlignment)
+    {
+        <div class="alignment-screen">
+            <div class="alignment-text">
+                @(_isArabic ? "سوُّوا الصفوف وأتموها" : "Straighten and complete the rows")
+            </div>
+        </div>
+    }
+    else if (phase == DisplayPhase.PrayerInProgress)
+    {
+        <div class="prayer-screen"></div>
+    }
+    else if (phase == DisplayPhase.Sleeping)
+    {
+        <div class="sleep-screen"></div>
+    }
+    else if (phase == DisplayPhase.AfterPrayerAdhkar)
+    {
+        <div class="viewport-scale adhkar-screen">
+            <div class="adhkar-title">@(_isArabic ? "أذكار بعد الصلاة" : "After-prayer adhkar")</div>
+            <ReminderCard Reminders="@_remindersAfterPrayer" IsArabic="@_isArabic" FullScreen="true" />
+        </div>
+    }
+    else
+    {
+        <div class="viewport-scale">
+
+            <div class="islamic-bg-layer" aria-hidden="true">
+                <div class="islamic-shape" style="width:560px;height:560px;top:-8%;left:-6%"></div>
+                <div class="islamic-shape" style="width:420px;height:420px;top:58%;left:82%"></div>
+                <div class="islamic-shape" style="width:300px;height:300px;top:6%;left:74%"></div>
+                <div class="islamic-shape" style="width:190px;height:190px;top:74%;left:8%"></div>
+                <div class="islamic-shape" style="width:130px;height:130px;top:40%;left:44%"></div>
+            </div>
+
+            @if (IslamicSpecialDay is { } specialDay)
+            {
+                <div class="special-day-banner">@specialDay</div>
+            }
+
+            <!-- HEADER -->
+            <header class="header">
+                <div class="header-time">@_uiNow.ToString("HH:mm:ss")</div>
+                <div class="header-center">
+                    <div class="header-title">@(_isArabic ? "مواقيت الصلاة" : "Prayer Schedule")</div>
+                    <div class="header-subtitle">@GetHijriDisplay() &nbsp;·&nbsp; @GetDateDisplay()</div>
+                </div>
+                <div class="header-right"></div>
+            </header>
+
+            <div class="header-rule">
+                <div class="rule-line"></div>
+                <div class="rule-ornament">✦</div>
+                <div class="rule-line"></div>
+            </div>
+
+            <!-- MAIN LAYOUT -->
+            <div class="main-layout">
+
+                <HeroZone IsArabic="@_isArabic"
+                          PrayerName="@_selectedPrayerName"
+                          AdhanTime="@_selectedAdhanTime"
+                          IqamaTime="@_selectedIqamaTime"
+                          HasActiveOverride="@_hasActiveOverride"
+                          OnSave="HandleSave"
+                          OnClearOverride="HandleClearOverride" />
+
+                <div class="secondary-zone">
+                    @{
+                        var isUrgent = phase is DisplayPhase.AdhanRinging or DisplayPhase.IqamaCountdown;
+                    }
+                    <div class="info-card @(isUrgent ? "card-urgent" : "")">
+                        @if (phase == DisplayPhase.AdhanRinging)
+                        {
+                            <div class="card-label">@(_isArabic ? "الأذان يُرفع الآن" : "Adhan is Being Called")</div>
+                            <div class="card-value">@GetPrayerNameDisplay(_state.CurrentPrayer.ToString())</div>
+                        }
+                        else if (phase == DisplayPhase.IqamaCountdown)
+                        {
+                            <div class="card-label">@(_isArabic ? "الإقامة بعد" : "Iqama In")</div>
+                            <div class="card-value countdown">@IqamaCountdown</div>
+                            @if (_state.CurrentRawatib is { BeforeRakat: > 0 } rawatib)
+                            {
+                                <div class="card-subvalue rawatib-hint">
+                                    @if (_isArabic)
+                                    {
+                                        @(rawatib.BeforeRakat == 2 ? "صلِّ ركعتَين سنة قبلية" : "صلِّ ٤ ركعات سنة قبلية (٢+٢)")
+                                    }
+                                    else
+                                    {
+                                        @(rawatib.BeforeRakat == 2 ? "Pray 2 rakat Sunnah before" : "Pray 4 rakat (2+2) Sunnah before")
+                                    }
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="card-label">@(_isArabic ? "الصلاة القادمة" : "Next Prayer")</div>
+                            <div class="card-value">@GetPrayerNameDisplay(_state.NextPrayer.ToString())</div>
+                            <div class="card-subvalue">@(_isArabic ? "بعد " : "In ")@NextAdhanCountdown</div>
+                        }
+                    </div>
+
+                    <ReminderCard Reminders="@CurrentReminders" IsArabic="@_isArabic" />
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <footer class="footer">
+                <div class="footer-rule"></div>
+                <PrayerTimeline IsArabic="@_isArabic"
+                               CurrentPrayer="@_state.CurrentPrayer.ToString()"
+                               NextPrayer="@_state.NextPrayer.ToString()" />
+            </footer>
+
+            <!-- BOTTOM BAR: language toggle + admin link -->
+            <div class="bottom-bar">
+                <button class="lang-toggle" @onclick="ToggleLang">
+                    <span class="lang-opt @(!_isArabic ? "active" : "")">EN</span>
+                    <span class="lang-sep-pipe">|</span>
+                    <span class="lang-opt @(_isArabic ? "active" : "")">عربي</span>
+                </button>
+                <a href="/admin/schedule" class="admin-link">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07M8.46 8.46a5 5 0 0 0 0 7.07"/>
+                    </svg>
+                    @(_isArabic ? "الجدول" : "Schedule")
+                </a>
+            </div>
+
+        </div>
+    }<!-- /else normal display -->
+
+    </div><!-- /.screen -->
+}
