@@ -52,9 +52,16 @@ ASPNETCORE_URLS=http://0.0.0.0:5000 ./PrayerDisplay.Web
 
 The database is created next to the executable. Republishing to the same folder keeps it. Back up `prayer_display.db` before upgrades.
 
+## Releases
+
+Every merge to `main` runs `.github/workflows/release.yml`. It runs the tests, bumps the patch version from the latest `v*` tag (the first release is `0.1.0`), and creates a GitHub release with a `linux-x64` tarball. To bump the minor or major version, push a tag by hand, for example `git tag v0.2.0 && git push origin v0.2.0`. The next merge continues from that tag.
+
 ## Configuration
 
 | Setting | Where | Default |
 |---|---|---|
 | Database | `ConnectionStrings:PrayerDisplay` in `appsettings.json` or env `ConnectionStrings__PrayerDisplay` | `Data Source=prayer_display.db` |
 | Listen URL | env `ASPNETCORE_URLS` | `http://localhost:5000` |
+| Admin password | `AdminPassword` in `appsettings.json` or env `AdminPassword` | required, app will not start without it |
+
+`scripts/publish.sh` overwrites `appsettings.json` in the output folder. On the deployed machine, set the password with the `AdminPassword` environment variable so it survives republishing.

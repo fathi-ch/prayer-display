@@ -5,9 +5,12 @@ using PrayerDisplay.Infrastructure.Display;
 using PrayerDisplay.Infrastructure.Repositories;
 using PrayerDisplay.Infrastructure.Scheduling;
 using PrayerDisplay.Infrastructure.Time;
+using PrayerDisplay.Web;
 using PrayerDisplay.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
+
+AdminPassword.Configure(builder.Configuration["AdminPassword"]);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

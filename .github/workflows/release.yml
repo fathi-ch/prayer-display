@@ -1,0 +1,54 @@
+# Every push/merge to main: test, bump patch from the latest v* tag (first release 0.1.0),
+# publish a linux-x64 build and attach it to a GitHub release.
+# To bump minor/major, push a tag by hand (e.g. v0.2.0); the next merge continues from it.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet test
+
+      - name: Next version
+        id: version
+        run: |
+          last=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          if [ -z "$last" ]; then
+            next=0.1.0
+          else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            next="$major.$minor.$((patch + 1))"
+          fi
+          echo "value=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          scripts/publish.sh out linux-x64
+          tar -czf "prayer-display-v$VERSION-linux-x64.tar.gz" -C out .
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          gh release create "v$VERSION" "prayer-display-v$VERSION-linux-x64.tar.gz" \
+            --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes

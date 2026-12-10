@@ -4,12 +4,21 @@ using System.Text;
 namespace PrayerDisplay.Web;
 
 // Single password guarding every change: the admin page and the display's Edit button.
-// ponytail: hardcoded by request, brute force only slowed by a 1s delay per failed try;
-// move to configuration as a hashed secret if the admin page is ever reachable outside the mosque LAN.
+// Read from the "AdminPassword" config key at startup (appsettings.json or env AdminPassword).
+// ponytail: plain-text secret, brute force only slowed by a 1s delay per failed try;
+// store a hash instead if the admin page is ever reachable outside the mosque LAN.
 public static class AdminPassword
 {
-    private static readonly byte[] Expected = Encoding.UTF8.GetBytes("imam");
+    private static byte[] _expected = [];
+
+    public static void Configure(string? password)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+            throw new InvalidOperationException("AdminPassword is not set in configuration.");
+        _expected = Encoding.UTF8.GetBytes(password);
+    }
 
     public static bool Matches(string? input) =>
-        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(input ?? string.Empty), Expected);
+        _expected.Length > 0 &&
+        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(input ?? string.Empty), _expected);
 }
