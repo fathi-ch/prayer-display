@@ -36,7 +36,26 @@ The SQLite database `prayer_display.db` is created on first run in the working d
 dotnet test
 ```
 
-## Deploy
+## Install on the display machine
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/fathi-ch/prayer-display/main/scripts/install.sh \
+  | sudo ADMIN_PASSWORD='secret' bash
+```
+
+This downloads the latest release and installs a systemd service that starts on boot and restarts on crash. A timer checks for a new release every night at 01:30 and installs it. If the new version does not answer within 30 seconds, it rolls back to the previous one. Run `sudo prayer-display-update` to update now.
+
+It also sets `http://localhost:5000` as the home page, startup page and a "Prayer Display" bookmark in Chrome, Chromium, Brave, Edge and Firefox through system policies (`/etc/opt/chrome`, `/etc/chromium`, `/etc/brave`, `/etc/opt/edge`, `/etc/firefox`). An existing Firefox `policies.json` is not overwritten. Flatpak browsers ignore these policies.
+
+| Path | Contents | Touched by updates |
+|---|---|---|
+| `/opt/prayer-display/app` | current release | yes |
+| `/var/lib/prayer-display/prayer_display.db` | database | no |
+| `/etc/prayer-display.env` | `AdminPassword`, `ASPNETCORE_URLS` (default port 5000) | no |
+
+Logs: `journalctl -u prayer-display -f`. To move an existing database, stop the service and copy it to `/var/lib/private/prayer-display/`.
+
+## Manual build
 
 ```bash
 scripts/publish.sh              # self-contained linux-x64 build into ./Release
@@ -64,4 +83,4 @@ Every merge to `main` runs `.github/workflows/release.yml`. It runs the tests, b
 | Listen URL | env `ASPNETCORE_URLS` | `http://localhost:5000` |
 | Admin password | `AdminPassword` in `appsettings.json` or env `AdminPassword` | required, app will not start without it |
 
-`scripts/publish.sh` overwrites `appsettings.json` in the output folder. On the deployed machine, set the password with the `AdminPassword` environment variable so it survives republishing.
+Updates overwrite `appsettings.json`. On the deployed machine, set values in `/etc/prayer-display.env` so they survive updates.
