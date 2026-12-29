@@ -150,8 +150,19 @@ reset_all() {
   systemctl daemon-reload
 }
 
+# .NET aborts at startup without the ICU library (used for Arabic dates).
+require_icu() {
+  local libs
+  libs=$(ldconfig -p)
+  [[ $libs == *libicuuc.so* ]] && return
+  if command -v dnf >/dev/null; then dnf install -y libicu
+  else echo "Install the ICU library first (Debian/Ubuntu: apt install libicu-dev)" >&2; exit 1
+  fi
+}
+
 install_all() {
   [ "$(id -u)" = 0 ] || { echo "Run as root" >&2; exit 1; }
+  require_icu
   case "${1:-}" in
     "") ;;
     --reset) reset_all ;;
