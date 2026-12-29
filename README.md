@@ -53,14 +53,27 @@ It also sets `http://localhost:5000` as the home page, startup page and a "Praye
 | `/var/lib/prayer-display/prayer_display.db` | database | no |
 | `/etc/prayer-display.env` | `AdminPassword`, `ASPNETCORE_URLS` (default port 5000) | no |
 
-If the install is broken, do a clean reinstall. It stops every running copy of the app, deletes the app, database, config and systemd units, then installs the latest release. The old database and config are copied to `/var/backups/prayer-display-<timestamp>/` first.
+Logs: `sudo journalctl -u prayer-display -f`. To move an existing database, stop the service and copy it to `/var/lib/private/prayer-display/`.
+
+### Clean reinstall
+
+Use this when the install is broken. Replace `secret` with the admin password you want:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/fathi-ch/prayer-display/main/scripts/install.sh \
   | sudo ADMIN_PASSWORD='secret' bash -s -- --reset
 ```
 
-Logs: `sudo journalctl -u prayer-display -f`. To move an existing database, stop the service and copy it to `/var/lib/private/prayer-display/`.
+It does the following:
+
+1. Stops the service and every other running copy of the app.
+2. Copies the database and config to `/var/backups/prayer-display-<timestamp>/`.
+3. Deletes the app, database, config and systemd units.
+4. Downloads and installs the latest release, then prints the install paths and what the screen is showing.
+
+The new database is empty, so import the schedule CSV again at `http://localhost:5000/admin/schedule`. Until then the app uses placeholder times.
+
+A black screen can be normal: the display sleeps from 30 minutes after Isha iqama until 30 minutes before Fajr, and goes black for 8 minutes after each iqama. Turn off **Night sleep** on the admin page to keep it on overnight.
 
 ## Manual build
 
