@@ -62,7 +62,7 @@ update() {
   # Extract under $dir, not /tmp, so files get the right SELinux label.
   rm -rf "$dir/app.new" && mkdir -p "$dir/app.new"
   curl -fsSL "https://github.com/$repo/releases/download/$tag/prayer-display-$tag-linux-x64.tar.gz" \
-    | tar -xz -C "$dir/app.new"
+    | tar -xz --no-same-owner -C "$dir/app.new"
 
   rm -rf "$dir/app.old"
   [ -d "$dir/app" ] && mv "$dir/app" "$dir/app.old"
@@ -71,7 +71,8 @@ update() {
 
   url=$(local_url)
   for _ in $(seq 30); do
-    if curl -fs -o /dev/null "$url"; then
+    # Check the service too: another process on the port would also answer.
+    if systemctl is-active --quiet prayer-display && curl -fs -o /dev/null "$url"; then
       echo "$tag" > "$dir/VERSION"
       echo "Running $tag"
       return
@@ -90,6 +91,12 @@ update() {
 }
 
 show_paths() {
+  local screen
+  screen=$(curl -fsm 5 "$(local_url)" | sed -n 's/.*data-phase="\([^"]*\)".*/\1/p' || true)
+  case "$screen" in
+    Sleeping) screen="Sleeping (black on purpose: night sleep, turn it off in $(local_url)/admin/schedule)" ;;
+    PrayerInProgress) screen="PrayerInProgress (black on purpose: ends 8 minutes after iqama)" ;;
+  esac
   cat <<EOF
 
 App:       $dir/app (version $(cat "$dir/VERSION" 2>/dev/null || echo "none, install failed"))
@@ -98,15 +105,37 @@ Config:    $env_file
 Service:   $units/prayer-display.service ($(systemctl is-active prayer-display || true))
 Updater:   $self
 URL:       $(local_url)
-Logs:      journalctl -u prayer-display -f
+Screen:    ${screen:-no answer}
+Logs:      sudo journalctl -u prayer-display -f
 EOF
+}
+
+# Kill copies of the app started outside the service, then make sure the port is free.
+kill_strays() {
+  local pid port=${PORT:-5000} name=PrayerDisplay.W  # the kernel cuts process names to 15 characters
+  for pid in $(pgrep -x "$name" || true); do
+    echo "Killing another copy (pid $pid): $(readlink "/proc/$pid/exe" || true)"
+    kill "$pid" 2>/dev/null || true
+  done
+  for _ in $(seq 10); do pgrep -x "$name" >/dev/null || break; sleep 1; done
+  pkill -9 -x "$name" || true
+  if ss -ltnH "sport = :$port" | grep -q .; then
+    echo "Port $port is used by another program. Nothing was deleted. Stop it, or set PORT:" >&2
+    ss -ltnp "sport = :$port" >&2
+    exit 1
+  fi
 }
 
 # Back up database and config, then delete everything the installer created.
 reset_all() {
-  local backup f
+  local backup f u
   : "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD, --reset deletes the current one}"
-  systemctl disable --now prayer-display-update.timer prayer-display-update.service prayer-display 2>/dev/null || true
+  # One at a time: a single missing unit would make systemctl skip the others.
+  for u in prayer-display-update.timer prayer-display-update.service prayer-display.service; do
+    systemctl stop "$u" 2>/dev/null || true
+    systemctl disable "$u" 2>/dev/null || true
+  done
+  kill_strays
 
   backup=$backups/prayer-display-$(date +%Y%m%d-%H%M%S)
   mkdir -p "$backups" && mkdir -m 700 "$backup"
