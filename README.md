@@ -39,11 +39,17 @@ dotnet test
 ## Install on the display machine
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/fathi-ch/prayer-display/main/scripts/install.sh \
-  | sudo ADMIN_PASSWORD='secret' bash
+export RAW_URL=https://raw.githubusercontent.com/fathi-ch/prayer-display/main/scripts/install.sh
+curl -fsSL $RAW_URL | sudo bash
 ```
 
-This downloads the latest release and installs a systemd service that starts on boot and restarts on crash. A timer checks for a new release every night at 01:30 and installs it. If the new version does not answer within 30 seconds, it rolls back to the previous one. Run `sudo prayer-display-update` to update now.
+The admin password is `imam`. To set another one at install time:
+
+```bash
+curl -fsSL $RAW_URL | sudo ADMIN_PASSWORD='secret' bash
+```
+
+This downloads the latest release and installs a systemd service that starts on boot and restarts on crash. A timer checks for a new release every night at 01:30 and installs it. If the new version does not answer within 90 seconds, it rolls back to the previous one. Run `sudo prayer-display-update` to update now.
 
 It also sets `http://localhost:5000` as the home page, startup page and a "Prayer Display" bookmark in Chrome, Chromium, Brave, Edge and Firefox through system policies (`/etc/opt/chrome`, `/etc/chromium`, `/etc/brave`, `/etc/opt/edge`, `/etc/firefox`). An existing Firefox `policies.json` is not overwritten. Flatpak browsers ignore these policies.
 
@@ -55,21 +61,19 @@ It also sets `http://localhost:5000` as the home page, startup page and a "Praye
 
 Logs: `sudo journalctl -u prayer-display -f`. To move an existing database, stop the service and copy it to `/var/lib/private/prayer-display/`.
 
-### Clean reinstall
+### Delete and reinstall
 
-Use this when the install is broken. Replace `secret` with the admin password you want:
+`-d` deletes the app, database, config, password, services and browser settings. **There is no backup**, so export or copy anything you need first.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/fathi-ch/prayer-display/main/scripts/install.sh \
-  | sudo ADMIN_PASSWORD='secret' bash -s -- --reset
+export RAW_URL=https://raw.githubusercontent.com/fathi-ch/prayer-display/main/scripts/install.sh
+curl -fsSL $RAW_URL | sudo bash -s -- -d   # delete everything
+curl -fsSL $RAW_URL | sudo bash            # install again
 ```
 
-It does the following:
+On a machine where the install worked, `sudo prayer-display-update -d` also deletes everything.
 
-1. Stops the service and every other running copy of the app.
-2. Copies the database and config to `/var/backups/prayer-display-<timestamp>/`.
-3. Deletes the app, database, config and systemd units.
-4. Downloads and installs the latest release, then prints the install paths and what the screen is showing.
+If the install fails, the last line says at which step. An interrupted download resumes when you run the install command again.
 
 The new database is empty, so import the schedule CSV again at `http://localhost:5000/admin/schedule`. Until then the app uses placeholder times.
 
