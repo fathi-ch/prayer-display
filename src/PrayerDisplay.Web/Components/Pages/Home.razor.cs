@@ -193,6 +193,8 @@ public partial class Home : IDisposable
         }
     }
 
+    private bool NextAdhanIsTomorrow => _state is not null && _state.NextAdhanTime.Date > DateTime.Today;
+
     private string NextAdhanCountdown
     {
         get

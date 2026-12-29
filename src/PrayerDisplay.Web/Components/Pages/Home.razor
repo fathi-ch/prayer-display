@@ -129,7 +129,8 @@ else
                         {
                             <div class="card-label">@(_isArabic ? "الصلاة القادمة" : "Next Prayer")</div>
                             <div class="card-value">@GetPrayerNameDisplay(_state.NextPrayer.ToString())</div>
-                            <div class="card-subvalue">@(_isArabic ? "بعد " : "In ")@NextAdhanCountdown</div>
+                            <div class="card-value countdown">@_state.NextAdhanTime.ToString("HH:mm")</div>
+                            <div class="card-subvalue">@(NextAdhanIsTomorrow ? (_isArabic ? "غداً · " : "Tomorrow · ") : "")@(_isArabic ? "بعد " : "In ")@NextAdhanCountdown</div>
                         }
                     </div>
 

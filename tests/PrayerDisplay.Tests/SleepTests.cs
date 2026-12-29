@@ -101,6 +101,7 @@ public sealed class SleepTests : IDisposable
     {
         await using var db = await NewDbAsync();
         await new SqliteIqamaSettingsRepository(db).SetOffsetMinutesAsync(PrayerName.Isha, 15); // Isha iqama 20:15
+        await new SqliteDisplaySettingsRepository(db).SetSleepSettingsAsync(SleepSettings.Default with { Enabled = true });
         if (arrange is not null) await arrange(db);
 
         var service = new DisplayStateService(
@@ -146,6 +147,18 @@ public sealed class SleepTests : IDisposable
 
         Assert.Equal(At(Day, 22, 0), state.Sleep!.Start);
         Assert.False(state.Sleep.Contains(state.Now));
+    }
+
+    [Fact]
+    public void Sleep_is_off_by_default() => Assert.False(SleepSettings.Default.Enabled);
+
+    [Fact]
+    public async Task After_isha_next_prayer_is_tomorrows_fajr()
+    {
+        var state = await StateAtAsync(At(Day, 21, 0));
+
+        Assert.Equal(PrayerName.Fajr, state.NextPrayer);
+        Assert.Equal(At(Day.AddDays(1), 5, 0), state.NextAdhanTime);
     }
 
     [Fact]

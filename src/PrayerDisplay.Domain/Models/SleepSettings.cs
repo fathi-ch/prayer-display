@@ -8,7 +8,8 @@ public sealed record SleepSettings(bool Enabled, int AfterIshaMinutes, int Befor
     public const int MinBeforeFajr = 10;
     public const int MaxBeforeFajr = 120;
 
-    public static readonly SleepSettings Default = new(true, 30, 30);
+    // Off by default: after Isha the display keeps showing tomorrow's Fajr.
+    public static readonly SleepSettings Default = new(false, 30, 30);
 
     public SleepSettings Clamped() => this with
     {

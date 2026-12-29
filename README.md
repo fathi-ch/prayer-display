@@ -73,7 +73,7 @@ It does the following:
 
 The new database is empty, so import the schedule CSV again at `http://localhost:5000/admin/schedule`. Until then the app uses placeholder times.
 
-A black screen can be normal: the display sleeps from 30 minutes after Isha iqama until 30 minutes before Fajr, and goes black for 8 minutes after each iqama. Turn off **Night sleep** on the admin page to keep it on overnight.
+After Isha the display shows the time of tomorrow's Fajr. The screen goes black for 8 minutes after each iqama. It also goes black overnight if **Night sleep** is turned on in the admin page (off by default).
 
 ## Manual build
 
