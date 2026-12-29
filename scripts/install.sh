@@ -7,6 +7,9 @@
 #   curl -fsSL https://raw.githubusercontent.com/fathi-ch/prayer-display/main/scripts/install.sh \
 #     | sudo ADMIN_PASSWORD='secret' bash
 # Update now:   sudo prayer-display-update
+# Clean reinstall (backs up, then deletes app, database, config and units):
+#   curl -fsSL https://raw.githubusercontent.com/fathi-ch/prayer-display/main/scripts/install.sh \
+#     | sudo ADMIN_PASSWORD='secret' bash -s -- --reset
 #
 # Layout:
 #   /opt/prayer-display/app          current release (replaced on update)
@@ -18,6 +21,10 @@ repo=fathi-ch/prayer-display
 dir=/opt/prayer-display
 env_file=/etc/prayer-display.env
 self=/usr/local/bin/prayer-display-update
+
+state=/var/lib/prayer-display
+units=/etc/systemd/system
+backups=/var/backups
 
 local_url() { sed -n 's/^ASPNETCORE_URLS=//p' "$env_file" | sed 's/0\.0\.0\.0\|\*\|+/localhost/'; }
 
@@ -72,7 +79,9 @@ update() {
     sleep 1
   done
 
-  echo "$tag failed to start, rolling back" >&2
+  echo "$tag failed to start, last log lines:" >&2
+  journalctl -u prayer-display -n 30 --no-pager >&2 || true
+  echo "Rolling back" >&2
   if [ -d "$dir/app.old" ]; then
     rm -rf "$dir/app" && mv "$dir/app.old" "$dir/app"
     systemctl restart prayer-display
@@ -80,8 +89,45 @@ update() {
   return 1
 }
 
+show_paths() {
+  cat <<EOF
+
+App:       $dir/app (version $(cat "$dir/VERSION" 2>/dev/null || echo "none, install failed"))
+Database:  $state/prayer_display.db
+Config:    $env_file
+Service:   $units/prayer-display.service ($(systemctl is-active prayer-display || true))
+Updater:   $self
+URL:       $(local_url)
+Logs:      journalctl -u prayer-display -f
+EOF
+}
+
+# Back up database and config, then delete everything the installer created.
+reset_all() {
+  local backup f
+  : "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD, --reset deletes the current one}"
+  systemctl disable --now prayer-display-update.timer prayer-display-update.service prayer-display 2>/dev/null || true
+
+  backup=$backups/prayer-display-$(date +%Y%m%d-%H%M%S)
+  mkdir -p "$backups" && mkdir -m 700 "$backup"
+  # -L: with DynamicUser, $state is a symlink into /var/lib/private.
+  if [ -e "$state" ]; then cp -aL "$state" "$backup/data"; fi
+  for f in "$env_file" "$units"/prayer-display*; do
+    if [ -e "$f" ]; then cp -a "$f" "$backup/"; fi
+  done
+  echo "Backup: $backup"
+
+  rm -rf "$dir" "$state" "${state%/*}/private/prayer-display" "$env_file" "$self" "$units"/prayer-display*
+  systemctl daemon-reload
+}
+
 install_all() {
   [ "$(id -u)" = 0 ] || { echo "Run as root" >&2; exit 1; }
+  case "${1:-}" in
+    "") ;;
+    --reset) reset_all ;;
+    *) echo "Unknown option: $1" >&2; exit 1 ;;
+  esac
   mkdir -p "$dir"
 
   if [ -f "$0" ]; then install -m 755 "$0" "$self"
@@ -144,7 +190,8 @@ EOF
   systemctl daemon-reload
   systemctl enable prayer-display prayer-display-update.timer
   systemctl start prayer-display-update.timer
+  trap show_paths EXIT  # also on failure
   update
 }
 
-if [ "$(basename "$0")" = prayer-display-update ]; then update; else install_all; fi
+if [ "$(basename "$0")" = prayer-display-update ]; then update; else install_all "$@"; fi

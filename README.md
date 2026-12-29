@@ -53,6 +53,13 @@ It also sets `http://localhost:5000` as the home page, startup page and a "Praye
 | `/var/lib/prayer-display/prayer_display.db` | database | no |
 | `/etc/prayer-display.env` | `AdminPassword`, `ASPNETCORE_URLS` (default port 5000) | no |
 
+If the install is broken, do a clean reinstall. It deletes the app, database, config and systemd units, then installs the latest release. The old database and config are copied to `/var/backups/prayer-display-<timestamp>/` first.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/fathi-ch/prayer-display/main/scripts/install.sh \
+  | sudo ADMIN_PASSWORD='secret' bash -s -- --reset
+```
+
 Logs: `journalctl -u prayer-display -f`. To move an existing database, stop the service and copy it to `/var/lib/private/prayer-display/`.
 
 ## Manual build
